@@ -76,6 +76,16 @@ Follow every rule below on every task. If a rule conflicts with a request, say s
   - build and pass `dart format`, `flutter analyze` and `flutter test`
   - include tests for all its changes
   - have a clear title and a short description of what changed and why
+- Name every branch `<type>/<NNN>-<short-name>`:
+  - `type`: feature, fix, refactor, test, docs or chore (the same types as commit messages)
+  - `NNN`: a 3-digit number, one higher than the highest number used so far
+  - `short-name`: lowercase words joined by hyphens
+  - Example: `feature/004-l10n-setup`
+- To find the next number, check both of these and take the highest `NNN` + 1:
+  - `gh pr list --state all --limit 500 --json headRefName`
+  - `git branch -a`
+  - Branches created before this rule count as `001` (`docs/design-system`) and `002` (`chore/project-structure`).
+- Never reuse or skip a number. Never rename a branch after pushing it.
 
 ## 6. Always state the downsides
 
