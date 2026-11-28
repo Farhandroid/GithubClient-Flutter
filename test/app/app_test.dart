@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/app/app.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_screen.dart';
+import 'package:github_client_flutter/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/pump_app.dart';
@@ -12,6 +13,15 @@ void main() {
 
     expect(find.byType(UserListScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('exposes English localizations', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: App()));
+
+    final context = tester.element(find.byType(UserListScreen));
+
+    expect(AppLocalizations.of(context), isA<AppLocalizations>());
+    expect(Localizations.localeOf(context), const Locale('en'));
   });
 
   testWidgets('shows the user list at the initial route', (tester) async {
