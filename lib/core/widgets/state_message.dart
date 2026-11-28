@@ -1,3 +1,6 @@
+// Named constructors must keep the type; `const .name` does not parse.
+// ignore_for_file: unnecessary_type_name_in_constructor
+
 import 'package:github_client_flutter/app/theme/app_radius.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
@@ -10,40 +13,25 @@ const _skeletonCount = 6;
 enum _Variant { loading, empty, error, rateLimit, offline }
 
 final class StateMessage extends StatelessWidget {
-  // Named constructors cannot drop the type name; the lint's rewrite does
-  // not parse.
-  // ignore: unnecessary_type_name_in_constructor
   const StateMessage.loading({super.key})
     : _variant = _Variant.loading,
       message = null,
       onRetry = null;
 
-  // Named constructors cannot drop the type name; the lint's rewrite does
-  // not parse.
-  // ignore: unnecessary_type_name_in_constructor
   const StateMessage.empty({super.key, required this.message})
     : _variant = _Variant.empty,
       onRetry = null;
 
-  // Named constructors cannot drop the type name; the lint's rewrite does
-  // not parse.
-  // ignore: unnecessary_type_name_in_constructor
   const StateMessage.error({
     super.key,
     required this.message,
     required this.onRetry,
   }) : _variant = _Variant.error;
 
-  // Named constructors cannot drop the type name; the lint's rewrite does
-  // not parse.
-  // ignore: unnecessary_type_name_in_constructor
   const StateMessage.rateLimit({super.key, required this.message})
     : _variant = _Variant.rateLimit,
       onRetry = null;
 
-  // Named constructors cannot drop the type name; the lint's rewrite does
-  // not parse.
-  // ignore: unnecessary_type_name_in_constructor
   const StateMessage.offline({super.key, required this.message})
     : _variant = _Variant.offline,
       onRetry = null;
