@@ -124,7 +124,7 @@ Before **every** `git push`, review your own changes thoroughly, the way a stric
    - **Performance:** no unnecessary rebuilds, no heavy work in `build()`, lazy lists.
    - **Security:** everything in rule 10.
    - **Git:** commits are small and correctly scoped, messages are clear, no `Co-authored-by` trailers, the branch name follows rule 5, and the PR is still small.
-3. Run all the checks from rule 7 and the tests.
+3. Run all the checks from rule 7 and the tests. Run tests with coverage and fill in the Test coverage section of the PR description.
 4. If you find any issue, fix it (in the commit it belongs to, or as a new commit if the branch is already pushed), then review again from step 1.
 5. Push only when a full review finds no issues. If an issue can't be fixed, do **not** push: tell the user what it is and why.
 6. When you report the push, list what you reviewed and confirm that no issues remain. Never skip this review, even for small or docs-only changes.
@@ -156,6 +156,7 @@ dart format --set-exit-if-changed .   # CI check: fails if anything is unformatt
 flutter analyze
 flutter test
 flutter test --coverage
+flutter test --coverage && bash tool/coverage_summary.sh
 flutter test integration_test
 dart run build_runner build --delete-conflicting-outputs
 ```
