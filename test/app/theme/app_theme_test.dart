@@ -11,6 +11,7 @@ import 'package:github_client_flutter/app/theme/app_theme.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/pending_user_repository.dart';
 import '../../helpers/pump_app.dart';
 
 void main() {
@@ -24,7 +25,9 @@ void main() {
 
     for (final brightness in Brightness.values) {
       tester.platformDispatcher.platformBrightnessTestValue = brightness;
-      await tester.pumpWidget(const ProviderScope(child: App()));
+      await tester.pumpWidget(
+        ProviderScope(overrides: [pendingUsersOverride], child: const App()),
+      );
       await tester.pump(const Duration(milliseconds: 300));
 
       final expected = brightness == Brightness.dark
