@@ -93,6 +93,12 @@ Follow every rule below on every task. If a rule conflicts with a request, say s
 - If generated files (`*.g.dart`, `*.freezed.dart`) are out of date, regenerate them with `build_runner`. Don't edit them by hand.
 - Report what you ran and the result, for example: "format: 0 changes, analyze: 0 issues, tests: 42 passed".
 
+## 8. Follow the design system
+
+- All UI follows `docs/design_system.md`: colors, text styles, spacing, radius, sizes, components, localization, copy and required tests.
+- Never hardcode a color, font size, spacing, radius or user-facing string in a widget.
+- If something is not defined there, ask before adding it. If a design change is agreed, update `docs/design_system.md` in the same PR.
+
 ---
 
 ## Commands
