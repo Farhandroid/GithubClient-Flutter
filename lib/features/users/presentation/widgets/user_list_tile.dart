@@ -53,11 +53,12 @@ final class UserListTile extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: scheme.onSurfaceVariant,
-                        size: AppSizes.icon,
-                      ),
+                      if (onTap != null)
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: scheme.onSurfaceVariant,
+                          size: AppSizes.icon,
+                        ),
                     ],
                   ),
                 ),

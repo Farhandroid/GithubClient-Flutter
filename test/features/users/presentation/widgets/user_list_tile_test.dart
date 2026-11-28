@@ -63,4 +63,22 @@ void main() {
     await tester.tap(find.byType(UserListTile));
     expect(tapped, isTrue);
   });
+
+  testWidgets('shows the chevron only when the row can be tapped', (
+    tester,
+  ) async {
+    await tester.pumpApp(
+      const Scaffold(body: UserListTile(user: user)),
+      overrides: overrides,
+    );
+    expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+
+    await tester.pumpApp(
+      Scaffold(
+        body: UserListTile(user: user, onTap: () {}),
+      ),
+      overrides: overrides,
+    );
+    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+  });
 }
