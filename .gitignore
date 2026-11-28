@@ -52,5 +52,14 @@ app.*.map.json
 *.freezed.dart
 lib/l10n/app_localizations*.dart
 
+# Secrets and signing files
+.env*
+env/*.json
+key.properties
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+
 # Local project plan. Kept on disk, not in the repo.
 GithubClient Flutter — Project Plan.docx
