@@ -1,0 +1,22 @@
+import 'package:github_client_flutter/app/router/app_routes.dart';
+import 'package:github_client_flutter/features/users/presentation/user_list_screen.dart';
+import 'package:go_router/go_router.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'app_router.g.dart';
+
+@riverpod
+GoRouter appRouter(Ref ref) {
+  final router = GoRouter(
+    initialLocation: AppRoutes.userList,
+    routes: [
+      GoRoute(
+        path: AppRoutes.userList,
+        builder: (context, state) => const UserListScreen(),
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+
+  return router;
+}
