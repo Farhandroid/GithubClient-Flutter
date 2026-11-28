@@ -2,20 +2,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/app/app.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_screen.dart';
+import 'package:github_client_flutter/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/pending_user_repository.dart';
 import '../helpers/pump_app.dart';
 
 void main() {
   testWidgets('pumpApp shows the placeholder user list', (tester) async {
-    await tester.pumpApp(const UserListScreen());
+    await tester.pumpApp(
+      const UserListScreen(),
+      overrides: [pendingUsersOverride],
+    );
 
     expect(find.byType(UserListScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('exposes English localizations', (tester) async {
+    await tester.pumpWidget(_app());
+
+    final context = tester.element(find.byType(UserListScreen));
+
+    expect(AppLocalizations.of(context), isA<AppLocalizations>());
+    expect(Localizations.localeOf(context), const Locale('en'));
+  });
+
   testWidgets('shows the user list at the initial route', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: App()));
+    await tester.pumpWidget(_app());
 
     expect(find.byType(UserListScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -28,7 +42,7 @@ void main() {
 
     for (final brightness in Brightness.values) {
       tester.platformDispatcher.platformBrightnessTestValue = brightness;
-      await tester.pumpWidget(const ProviderScope(child: App()));
+      await tester.pumpWidget(_app());
 
       expect(find.byType(UserListScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -45,7 +59,7 @@ void main() {
       Size(1280, 800),
     ];
 
-    await tester.pumpWidget(const ProviderScope(child: App()));
+    await tester.pumpWidget(_app());
 
     for (var index = 0; index < sizes.length; index++) {
       final size = sizes[index];
@@ -66,9 +80,13 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    await tester.pumpWidget(const ProviderScope(child: App()));
+    await tester.pumpWidget(_app());
 
     expect(find.byType(UserListScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+Widget _app() {
+  return ProviderScope(overrides: [pendingUsersOverride], child: const App());
 }
