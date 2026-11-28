@@ -4,8 +4,10 @@ void main() {
   runApp(const MainApp());
 }
 
+/// The root widget shown when the process starts.
 class MainApp extends StatelessWidget {
-  const MainApp({super.key});
+  /// Creates the root widget.
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {
