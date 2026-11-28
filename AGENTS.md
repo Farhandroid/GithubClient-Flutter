@@ -87,6 +87,13 @@ Follow every rule below on every task. If a rule conflicts with a request, say s
   - Branches created before this rule count as `001` (`docs/design-system`) and `002` (`chore/project-structure`).
 - Never reuse or skip a number. Never rename a branch after pushing it.
 
+### Merging stacked PRs
+
+- Every PR must end up in develop. A PR merged into another feature branch is not done until that branch reaches develop.
+- Bottom-up (recommended): merge the bottom PR into develop, delete its branch, confirm the next PR's base switched to develop, then merge the next.
+- Top-down: merge each PR into the branch below it, and merge the bottom PR into develop LAST.
+- Never mix the two. After merging, check that develop contains the expected files.
+
 ## 6. Always state the downsides
 
 - Whenever you suggest or implement something, **always mention its downsides** if there are any: trade-offs, risks, performance or maintenance costs, platform limitations, or known issues.
