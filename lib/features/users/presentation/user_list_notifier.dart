@@ -1,5 +1,4 @@
 import 'package:github_client_flutter/features/users/data/user_repository_provider.dart';
-import 'package:github_client_flutter/features/users/domain/get_users.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -11,7 +10,7 @@ Duration? noRetry(int retryCount, Object error) => null;
 class UserListNotifier extends _$UserListNotifier {
   @override
   Future<List<User>> build() {
-    return GetUsers(ref.watch(userRepositoryProvider))();
+    return ref.watch(userRepositoryProvider).getUsers();
   }
 
   Future<void> retry() async {
