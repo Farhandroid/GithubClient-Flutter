@@ -109,6 +109,26 @@ Follow every rule below on every task. If a rule conflicts with a request, say s
 - Never hardcode a color, font size, spacing, radius or user-facing string in a widget.
 - If something is not defined there, ask before adding it. If a design change is agreed, update `docs/design_system.md` in the same PR.
 
+## 9. Review the code before every push
+
+Before **every** `git push`, review your own changes thoroughly, the way a strict PR reviewer would. Push only when the review finds no issues.
+
+1. Look at the full change against the base branch: `git diff <base>...HEAD` and `git log <base>..HEAD`. Read every changed file in full, not just the diff hunks.
+2. Check each of these:
+   - **Correctness:** logic errors, edge cases (empty, null, errors, very long text), race conditions and concurrent calls, async code that can hang or leak, resources that aren't disposed.
+   - **Architecture:** clean architecture layers and dependency direction, no business logic in widgets.
+   - **Rules:** every rule in this file and in `docs/design_system.md`; no hardcoded colors, sizes, spacing or user-facing strings.
+   - **Tests:** every new or changed class is tested, tests check behavior (not just that something renders), failure paths are covered, no test touches the network, and cleanup is failure-safe (`addTearDown`).
+   - **UI:** what the user sees matches what it does (e.g. no "tap me" affordance on something that can't be tapped); light and dark themes; portrait and landscape; 200% text scale; accessibility.
+   - **Code quality:** clear names, no dead code, no duplication, no unnecessary or repeated comments, no unexplained lint suppressions.
+   - **Performance:** no unnecessary rebuilds, no heavy work in `build()`, lazy lists.
+   - **Security:** no secrets, tokens or personal data in code, commits or logs.
+   - **Git:** commits are small and correctly scoped, messages are clear, no `Co-authored-by` trailers, the branch name follows rule 5, and the PR is still small.
+3. Run all the checks from rule 7 and the tests.
+4. If you find any issue, fix it (in the commit it belongs to, or as a new commit if the branch is already pushed), then review again from step 1.
+5. Push only when a full review finds no issues. If an issue can't be fixed, do **not** push: tell the user what it is and why.
+6. When you report the push, list what you reviewed and confirm that no issues remain. Never skip this review, even for small or docs-only changes.
+
 ---
 
 ## Commands
