@@ -1,24 +1,14 @@
-import 'dart:async';
-
 import 'package:github_client_flutter/features/users/domain/user.dart';
 import 'package:github_client_flutter/features/users/domain/user_repository.dart';
 
 /// Temporary stand-in until the GitHub API repository lands.
 final class FakeUserRepository implements UserRepository {
-  Timer? _timer;
-
   @override
   Future<List<User>> getUsers() {
-    final completer = Completer<List<User>>();
-    _timer?.cancel();
-    _timer = Timer(const Duration(milliseconds: 800), () {
-      completer.complete(_users);
-    });
-    return completer.future;
-  }
-
-  void dispose() {
-    _timer?.cancel();
+    return Future<List<User>>.delayed(
+      const Duration(milliseconds: 800),
+      () => _users,
+    );
   }
 }
 
