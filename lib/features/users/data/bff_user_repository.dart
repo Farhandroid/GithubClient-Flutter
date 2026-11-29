@@ -1,5 +1,5 @@
 import 'package:github_client_flutter/core/network/api_failure.dart';
-import 'package:github_client_flutter/core/network/github_api.dart';
+import 'package:github_client_flutter/core/network/bff_api.dart';
 import 'package:github_client_flutter/features/users/data/user_json.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
 import 'package:github_client_flutter/features/users/domain/user_page.dart';
@@ -9,7 +9,7 @@ import 'package:github_client_flutter/features/users/domain/user_repository.dart
 final class BffUserRepository implements UserRepository {
   const new(this._api);
 
-  final GithubApi _api;
+  final BffApi _api;
 
   @override
   Future<UserPage> getUsers({required int? since}) async {

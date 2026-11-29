@@ -1,26 +1,21 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/core/config/api_config.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
-import 'package:github_client_flutter/core/network/github_api.dart';
+import 'package:github_client_flutter/core/network/bff_api.dart';
 import 'package:github_client_flutter/features/users/data/bff_user_repository.dart';
+import 'package:github_client_flutter/features/users/data/user_repository_provider.dart';
 
 import '../../../helpers/fake_http_client_adapter.dart';
 
 void main() {
-  const bffConfig = ApiConfig(
-    baseUrl: 'https://bff.example.com',
-    apiVersion: '2026-03-10',
-    connectTimeout: Duration(seconds: 10),
-    receiveTimeout: Duration(seconds: 20),
-    usesBff: true,
-  );
   const resetSeconds = 1700000000;
 
   BffUserRepository repositoryFor(FakeHttpClientAdapter adapter) {
-    final dio = createGithubDio(bffConfig, enableLogging: false)
+    final dio = createBffDio(bffApiConfig, enableLogging: false)
       ..httpClientAdapter = adapter;
-    return BffUserRepository(GithubApi(dio));
+    return BffUserRepository(BffApi(dio));
   }
 
   test(
@@ -36,7 +31,7 @@ void main() {
 }
 ''', 200);
       });
-      final dio = createGithubDio(bffConfig, enableLogging: false)
+      final dio = createBffDio(bffApiConfig, enableLogging: false)
         ..httpClientAdapter = adapter;
       await dio.get<dynamic>(
         '/users',
@@ -44,7 +39,7 @@ void main() {
         options: Options(headers: {'Authorization': 'Bearer secret'}),
       );
 
-      final page = await BffUserRepository(GithubApi(dio)).getUsers(since: 4);
+      final page = await BffUserRepository(BffApi(dio)).getUsers(since: 4);
 
       expect(adapter.requests.last.path, '/users');
       expect(adapter.requests.last.queryParameters, {'since': 4});
@@ -98,5 +93,12 @@ void main() {
       repositoryFor(limited).getUsers(since: null),
       throwsA(isA<RateLimitedFailure>()),
     );
+  });
+
+  test('the provider builds the BFF repository', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    expect(container.read(userRepositoryProvider), isA<BffUserRepository>());
   });
 }

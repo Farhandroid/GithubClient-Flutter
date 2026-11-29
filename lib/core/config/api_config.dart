@@ -2,47 +2,36 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'api_config.g.dart';
 
-/// Where and how the app calls the public GitHub API.
+/// The deployed BFF. This URL is not a secret.
+const String bffBaseUrl =
+    'https://80r0confq7.execute-api.ap-northeast-1.amazonaws.com';
+
 class ApiConfig {
   const new({
     required this.baseUrl,
-    required this.apiVersion,
     required this.connectTimeout,
     required this.receiveTimeout,
-    this.usesBff = false,
   });
 
-  /// HTTPS origin. No path.
+  /// HTTPS origin. No userinfo, query, fragment, or path.
   final String baseUrl;
-
-  /// Value of `X-GitHub-Api-Version`.
-  final String apiVersion;
 
   final Duration connectTimeout;
   final Duration receiveTimeout;
-
-  /// True when [baseUrl] is the BFF instead of `https://api.github.com`.
-  final bool usesBff;
 }
 
-/// Public API only. A token does not belong here.
-const ApiConfig githubApiConfig = ApiConfig(
-  baseUrl: 'https://api.github.com',
-  apiVersion: '2026-03-10',
+const ApiConfig bffApiConfig = ApiConfig(
+  baseUrl: bffBaseUrl,
   connectTimeout: Duration(seconds: 10),
   receiveTimeout: Duration(seconds: 20),
 );
 
-/// Uses [bffBaseUrl] when it is set.
-/// An empty value keeps the public GitHub API.
-ApiConfig resolveApiConfig({
-  String bffBaseUrl = const String.fromEnvironment('BFF_BASE_URL'),
-}) {
-  if (bffBaseUrl.isEmpty) {
-    return githubApiConfig;
-  }
-
-  final uri = Uri.tryParse(bffBaseUrl);
+/// Throws unless [url] is an https origin.
+///
+/// A trailing slash is the only allowed path. Userinfo, a query, and a
+/// fragment are rejected so a secret cannot ride in the URL.
+void requireHttpsOrigin(String url) {
+  final uri = Uri.tryParse(url);
   final path = uri?.path ?? '';
   if (uri == null ||
       uri.scheme != 'https' ||
@@ -53,20 +42,10 @@ ApiConfig resolveApiConfig({
       (path.isNotEmpty && path != '/')) {
     throw StateError('The BFF base URL must be an HTTPS origin.');
   }
-
-  final origin = Uri(
-    scheme: uri.scheme,
-    host: uri.host,
-    port: uri.hasPort ? uri.port : null,
-  );
-  return ApiConfig(
-    baseUrl: origin.toString(),
-    apiVersion: githubApiConfig.apiVersion,
-    connectTimeout: githubApiConfig.connectTimeout,
-    receiveTimeout: githubApiConfig.receiveTimeout,
-    usesBff: true,
-  );
 }
 
 @riverpod
-ApiConfig apiConfig(Ref ref) => resolveApiConfig();
+ApiConfig apiConfig(Ref ref) {
+  requireHttpsOrigin(bffBaseUrl);
+  return bffApiConfig;
+}
