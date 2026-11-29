@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/core/config/api_config.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
 import 'package:github_client_flutter/core/network/github_api.dart';
+import 'package:github_client_flutter/features/profile/data/bff_profile_repository.dart';
 import 'package:github_client_flutter/features/profile/data/github_profile_repository.dart';
 import 'package:github_client_flutter/features/profile/data/profile_repository_provider.dart';
 
@@ -63,8 +66,9 @@ void main() {
     });
     final repository = repositoryFor(adapter);
 
-    final profile = await repository.getProfile(login);
-    final repositories = await repository.getRepositories(login);
+    final details = await repository.getProfileDetails(login);
+    final profile = details.profile;
+    final repositories = details.repositories;
 
     expect(adapter.requests.map((request) => request.path), [
       profilePath,
@@ -89,7 +93,7 @@ void main() {
     );
 
     await expectLater(
-      repositoryFor(adapter).getProfile(login),
+      repositoryFor(adapter).getProfileDetails(login),
       throwsA(isA<UnknownFailure>()),
     );
   });
@@ -106,18 +110,21 @@ void main() {
     );
 
     await expectLater(
-      repositoryFor(adapter).getProfile(login),
+      repositoryFor(adapter).getProfileDetails(login),
       throwsA(isA<UnknownFailure>()),
     );
   });
 
   test('rejects a repository body that is not a list', () async {
-    final adapter = FakeHttpClientAdapter(
-      (options) async => jsonBody('{"message":"nope"}', 200),
-    );
+    final adapter = FakeHttpClientAdapter((options) async {
+      if (options.path.endsWith('/repos')) {
+        return jsonBody('{"message":"nope"}', 200);
+      }
+      return jsonBody(profileJson, 200);
+    });
 
     await expectLater(
-      repositoryFor(adapter).getRepositories(login),
+      repositoryFor(adapter).getProfileDetails(login),
       throwsA(isA<UnknownFailure>()),
     );
   });
@@ -128,7 +135,7 @@ void main() {
     );
 
     await expectLater(
-      repositoryFor(adapter).getProfile(login),
+      repositoryFor(adapter).getProfileDetails(login),
       throwsA(isA<NotFoundFailure>()),
     );
   });
@@ -146,7 +153,7 @@ void main() {
     );
 
     await expectLater(
-      repositoryFor(adapter).getRepositories(login),
+      repositoryFor(adapter).getProfileDetails(login),
       throwsA(
         isA<RateLimitedFailure>().having(
           (failure) => failure.resetAt,
@@ -167,9 +174,37 @@ void main() {
     });
 
     await expectLater(
-      repositoryFor(adapter).getProfile(login),
+      repositoryFor(adapter).getProfileDetails(login),
       throwsA(isA<NetworkFailure>()),
     );
+  });
+
+  test('starts both GitHub calls before either finishes', () async {
+    final profileDone = Completer<void>();
+    final reposDone = Completer<void>();
+    final bothStarted = Completer<void>();
+    var started = 0;
+    final adapter = FakeHttpClientAdapter((options) async {
+      started += 1;
+      if (started == 2) {
+        bothStarted.complete();
+      }
+      if (options.path.endsWith('/repos')) {
+        await reposDone.future;
+        return jsonBody(reposJson, 200);
+      }
+      await profileDone.future;
+      return jsonBody(profileJson, 200);
+    });
+
+    final pending = repositoryFor(adapter).getProfileDetails(login);
+    await bothStarted.future.timeout(const Duration(seconds: 2));
+    expect(started, 2);
+    profileDone.complete();
+    reposDone.complete();
+    final details = await pending;
+    expect(details.profile.login, login);
+    expect(adapter.requests, hasLength(2));
   });
 
   test('the provider builds the GitHub repository', () {
@@ -186,6 +221,28 @@ void main() {
     expect(
       container.read(profileRepositoryProvider),
       isA<GithubProfileRepository>(),
+    );
+  });
+
+  test('the provider builds the BFF repository when a BFF URL is set', () {
+    final container = ProviderContainer(
+      overrides: [
+        apiConfigProvider.overrideWithValue(
+          const ApiConfig(
+            baseUrl: 'https://bff.example.com',
+            apiVersion: '2026-03-10',
+            connectTimeout: Duration(seconds: 10),
+            receiveTimeout: Duration(seconds: 20),
+            usesBff: true,
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    expect(
+      container.read(profileRepositoryProvider),
+      isA<BffProfileRepository>(),
     );
   });
 }

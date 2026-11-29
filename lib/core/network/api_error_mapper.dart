@@ -24,6 +24,10 @@ ApiFailure mapDioException(
   if (status == 404) {
     return const NotFoundFailure();
   }
+  // The BFF uses 400 for a bad request and 502 when GitHub or SSM fails.
+  if (status == 400 || status == 502) {
+    return const UnknownFailure();
+  }
   if (response != null && (status == 403 || status == 429)) {
     final resetAt = _primaryReset(response) ?? _secondaryReset(response, now);
     if (resetAt != null) {

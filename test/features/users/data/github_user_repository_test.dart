@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/core/config/api_config.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
 import 'package:github_client_flutter/core/network/github_api.dart';
+import 'package:github_client_flutter/features/users/data/bff_user_repository.dart';
 import 'package:github_client_flutter/features/users/data/github_user_repository.dart';
 import 'package:github_client_flutter/features/users/data/user_repository_provider.dart';
 
@@ -156,5 +157,24 @@ void main() {
     addTearDown(dio.close);
 
     expect(container.read(userRepositoryProvider), isA<GithubUserRepository>());
+  });
+
+  test('the provider builds the BFF repository when a BFF URL is set', () {
+    final container = ProviderContainer(
+      overrides: [
+        apiConfigProvider.overrideWithValue(
+          const ApiConfig(
+            baseUrl: 'https://bff.example.com',
+            apiVersion: '2026-03-10',
+            connectTimeout: Duration(seconds: 10),
+            receiveTimeout: Duration(seconds: 20),
+            usesBff: true,
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    expect(container.read(userRepositoryProvider), isA<BffUserRepository>());
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/features/profile/data/profile_repository_provider.dart';
+import 'package:github_client_flutter/features/profile/domain/profile_details.dart';
 import 'package:github_client_flutter/features/profile/domain/profile_repository.dart';
 import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/features/profile/domain/user_profile.dart';
@@ -38,9 +39,9 @@ void main() {
 
   test('loads a profile', () async {
     final repository = _MockProfileRepository();
-    when(() => repository.getProfile(any())).thenAnswer((_) async => profile);
-    when(() => repository.getRepositories(any()))
-        .thenAnswer((_) async => repositories);
+    when(() => repository.getProfileDetails(any())).thenAnswer(
+      (_) async => ProfileDetails(profile: profile, repositories: repositories),
+    );
     final container = ProviderContainer.test(
       overrides: [profileRepositoryProvider.overrideWithValue(repository)],
     );
@@ -57,15 +58,13 @@ void main() {
   test('retry loads a profile after an error', () async {
     final repository = _MockProfileRepository();
     var attempt = 0;
-    when(() => repository.getProfile(any())).thenAnswer((_) async {
+    when(() => repository.getProfileDetails(any())).thenAnswer((_) async {
       attempt += 1;
       if (attempt == 1) {
         throw Exception('offline');
       }
-      return profile;
+      return ProfileDetails(profile: profile, repositories: repositories);
     });
-    when(() => repository.getRepositories(any()))
-        .thenAnswer((_) async => repositories);
     final container = ProviderContainer.test(
       overrides: [profileRepositoryProvider.overrideWithValue(repository)],
     );

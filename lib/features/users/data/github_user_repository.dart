@@ -1,6 +1,6 @@
 import 'package:github_client_flutter/core/network/api_failure.dart';
 import 'package:github_client_flutter/core/network/github_api.dart';
-import 'package:github_client_flutter/features/users/data/user_dto.dart';
+import 'package:github_client_flutter/features/users/data/user_json.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
 import 'package:github_client_flutter/features/users/domain/user_page.dart';
 import 'package:github_client_flutter/features/users/domain/user_repository.dart';
@@ -24,7 +24,7 @@ final class GithubUserRepository implements UserRepository {
 
     final users = <User>[];
     for (final item in data) {
-      final user = _readUser(item);
+      final user = userFromGitHubValue(item);
       if (user != null) {
         users.add(user);
       }
@@ -36,6 +36,7 @@ final class GithubUserRepository implements UserRepository {
   }
 }
 
+/// Dio splits one Link header on commas, so `rel="next"` can be a later entry.
 int? _nextSince(List<String>? links) {
   if (links == null || links.isEmpty) {
     return null;
@@ -44,27 +45,3 @@ int? _nextSince(List<String>? links) {
   final since = Uri.tryParse(match?.group(1) ?? '')?.queryParameters['since'];
   return int.tryParse(since ?? '');
 }
-
-User? _readUser(Object? item) {
-  if (item is! Map) {
-    return null;
-  }
-  final json = <String, dynamic>{};
-  for (final entry in item.entries) {
-    final key = entry.key;
-    if (key is! String) {
-      return null;
-    }
-    json[key] = entry.value;
-  }
-  if (!_isNullableInt(json['id']) ||
-      !_isNullableString(json['login']) ||
-      !_isNullableString(json['avatar_url'])) {
-    return null;
-  }
-  return userFromDto(UserDto.fromJson(json));
-}
-
-bool _isNullableInt(Object? value) => value == null || value is int;
-
-bool _isNullableString(Object? value) => value == null || value is String;
