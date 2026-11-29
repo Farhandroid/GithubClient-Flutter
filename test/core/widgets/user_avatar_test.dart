@@ -1,0 +1,32 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/app/theme/app_sizes.dart';
+import 'package:github_client_flutter/core/widgets/user_avatar.dart';
+import 'package:github_client_flutter/features/users/presentation/user_avatar_cache_manager.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/offline_cache_manager.dart';
+import '../../helpers/pump_app.dart';
+
+void main() {
+  testWidgets('shows the first letter at the requested size', (tester) async {
+    await tester.pumpApp(
+      const Scaffold(
+        body: UserAvatar(
+          imageUrl: 'https://example.com/1',
+          login: 'mojombo',
+          size: AppSizes.avatarList,
+        ),
+      ),
+      overrides: [
+        userAvatarCacheManagerProvider.overrideWithValue(OfflineCacheManager()),
+      ],
+    );
+
+    expect(find.text('M'), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(UserAvatar)),
+      const Size.square(AppSizes.avatarList),
+    );
+    expect(tester.takeException(), isNull);
+  });
+}

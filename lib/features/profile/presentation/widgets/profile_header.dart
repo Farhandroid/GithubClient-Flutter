@@ -1,21 +1,19 @@
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
 import 'package:github_client_flutter/app/theme/app_text_styles.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
 import 'package:github_client_flutter/core/format/compact_count.dart';
+import 'package:github_client_flutter/core/widgets/user_avatar.dart';
 import 'package:github_client_flutter/features/profile/domain/user_profile.dart';
-import 'package:github_client_flutter/features/users/presentation/user_avatar_cache_manager.dart';
 import 'package:material_ui/material_ui.dart';
 
-final class ProfileHeader extends ConsumerWidget {
+final class ProfileHeader extends StatelessWidget {
   const new({required this.profile, super.key});
 
   final UserProfile profile;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final name = profile.name;
@@ -29,7 +27,11 @@ final class ProfileHeader extends ConsumerWidget {
         children: [
           Semantics(
             label: l10n.profileAvatarSemantics(profile.login),
-            child: _Avatar(profile: profile, cache: ref),
+            child: UserAvatar(
+              imageUrl: profile.avatarUrl,
+              login: profile.login,
+              size: AppSizes.avatarProfile,
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           Text(
@@ -77,55 +79,6 @@ final class ProfileHeader extends ConsumerWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-final class _Avatar extends StatelessWidget {
-  const new({required this.profile, required this.cache});
-
-  final UserProfile profile;
-  final WidgetRef cache;
-
-  @override
-  Widget build(BuildContext context) {
-    final fallback = _Letter(login: profile.login);
-    return SizedBox.square(
-      dimension: AppSizes.avatarProfile,
-      child: ClipOval(
-        child: CachedNetworkImage(
-          cacheManager: cache.watch(userAvatarCacheManagerProvider),
-          errorWidget: (_, _, _) => fallback,
-          fadeInDuration: Duration.zero,
-          fadeOutDuration: Duration.zero,
-          fit: BoxFit.cover,
-          imageUrl: profile.avatarUrl,
-          placeholder: (_, _) => fallback,
-        ),
-      ),
-    );
-  }
-}
-
-final class _Letter extends StatelessWidget {
-  const new({required this.login});
-
-  final String login;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final letter = login.isEmpty ? '' : login[0].toUpperCase();
-    return ColoredBox(
-      color: theme.colorScheme.primaryContainer,
-      child: Center(
-        child: Text(
-          letter,
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: theme.colorScheme.onPrimaryContainer,
-          ),
-        ),
       ),
     );
   }
