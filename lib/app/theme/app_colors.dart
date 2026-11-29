@@ -2,37 +2,36 @@ import 'package:material_ui/material_ui.dart';
 
 final class AppColors extends ThemeExtension<AppColors> {
   const new({
-    required this.accent,
-    required this.accentContainer,
-    required this.onAccentContainer,
+    required this.star,
+    required this.backdropTint,
+    required this.cardShadow,
   });
 
   static const light = AppColors(
-    accent: Color(0xFF8A5300),
-    accentContainer: Color(0xFFFFDCB2),
-    onAccentContainer: Color(0xFF2C1700),
+    star: Color(0xFFA34A08),
+    backdropTint: Color(0xFFD7EFEA),
+    cardShadow: Color(0x0F143246),
   );
 
   static const dark = AppColors(
-    accent: Color(0xFFFFB951),
-    accentContainer: Color(0xFF693C00),
-    onAccentContainer: Color(0xFFFFDDB3),
+    star: Color(0xFFFBBF24),
+    backdropTint: Color(0x1F5EEAD4),
+    cardShadow: Color(0x52000000),
   );
 
-  final Color accent;
-  final Color accentContainer;
-  final Color onAccentContainer;
+  final Color star;
+
+  /// Day: the top color of the teal wash. Night: the mint glow color.
+  final Color backdropTint;
+
+  final Color cardShadow;
 
   @override
-  AppColors copyWith({
-    Color? accent,
-    Color? accentContainer,
-    Color? onAccentContainer,
-  }) {
+  AppColors copyWith({Color? star, Color? backdropTint, Color? cardShadow}) {
     return AppColors(
-      accent: accent ?? this.accent,
-      accentContainer: accentContainer ?? this.accentContainer,
-      onAccentContainer: onAccentContainer ?? this.onAccentContainer,
+      star: star ?? this.star,
+      backdropTint: backdropTint ?? this.backdropTint,
+      cardShadow: cardShadow ?? this.cardShadow,
     );
   }
 
@@ -43,13 +42,9 @@ final class AppColors extends ThemeExtension<AppColors> {
     }
 
     return AppColors(
-      accent: Color.lerp(accent, other.accent, t)!,
-      accentContainer: Color.lerp(accentContainer, other.accentContainer, t)!,
-      onAccentContainer: Color.lerp(
-        onAccentContainer,
-        other.onAccentContainer,
-        t,
-      )!,
+      star: Color.lerp(star, other.star, t)!,
+      backdropTint: Color.lerp(backdropTint, other.backdropTint, t)!,
+      cardShadow: Color.lerp(cardShadow, other.cardShadow, t)!,
     );
   }
 }

@@ -71,7 +71,7 @@ final class RepoCard extends ConsumerWidget {
                           children: [
                             Icon(
                               Icons.star_rounded,
-                              color: theme.extension<AppColors>()?.accent,
+                              color: theme.extension<AppColors>()?.star,
                               size: AppSizes.iconSmall,
                             ),
                             const SizedBox(width: AppSpacing.xs),

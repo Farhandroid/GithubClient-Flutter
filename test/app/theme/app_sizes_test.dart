@@ -7,7 +7,11 @@ void main() {
     expect(AppSizes.icon, 24);
     expect(AppSizes.iconSmall, 16);
     expect(AppSizes.avatarList, 40);
-    expect(AppSizes.avatarProfile, 96);
+    expect(AppSizes.avatarProfile, 104);
+    expect(AppSizes.avatarRing, 4);
+    expect(AppSizes.rowArrow, 32);
     expect(AppSizes.contentMaxWidth, 840);
+    expect(AppSizes.backdropHeight, 380);
+    expect(AppSizes.glowSize, 240);
   });
 }

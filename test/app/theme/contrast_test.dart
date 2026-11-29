@@ -6,39 +6,57 @@ import 'package:github_client_flutter/app/theme/app_colors.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  test('text pairs meet the contrast minimum in both themes', () {
-    final pairs = <(ColorScheme, AppColors)>[
-      (lightColorScheme, AppColors.light),
-      (darkColorScheme, AppColors.dark),
-    ];
+  for (final (name, scheme, colors) in [
+    ('day', lightColorScheme, AppColors.light),
+    ('night', darkColorScheme, AppColors.dark),
+  ]) {
+    test('$name text and icons meet the contrast minimum', () {
+      final backdropTop = Color.alphaBlend(colors.backdropTint, scheme.surface);
+      final grounds = {
+        'surface': scheme.surface,
+        'card': scheme.surfaceContainerLow,
+        'high': scheme.surfaceContainerHigh,
+        'backdrop': backdropTop,
+      };
 
-    for (final (scheme, colors) in pairs) {
+      for (final MapEntry(key: ground, value: background) in grounds.entries) {
+        for (final (role, foreground) in [
+          ('onSurface', scheme.onSurface),
+          ('onSurfaceVariant', scheme.onSurfaceVariant),
+          ('primary', scheme.primary),
+        ]) {
+          expect(
+            _contrast(foreground, background),
+            greaterThanOrEqualTo(4.5),
+            reason: '$role on $ground',
+          );
+        }
+        expect(
+          _contrast(colors.star, background),
+          greaterThanOrEqualTo(3),
+          reason: 'star on $ground',
+        );
+      }
+
+      expect(_contrast(scheme.onPrimary, scheme.primary), greaterThan(4.5));
       expect(
-        _contrast(scheme.onSurface, scheme.surface),
+        _contrast(scheme.onPrimaryContainer, scheme.primaryContainer),
         greaterThanOrEqualTo(4.5),
       );
       expect(
-        _contrast(scheme.onSurfaceVariant, scheme.surface),
+        _contrast(scheme.onErrorContainer, scheme.errorContainer),
         greaterThanOrEqualTo(4.5),
       );
       expect(
-        _contrast(scheme.primary, scheme.surface),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(
-        _contrast(scheme.onPrimary, scheme.primary),
-        greaterThanOrEqualTo(4.5),
-      );
-      expect(
-        _contrast(colors.accent, scheme.surface),
+        _contrast(scheme.error, scheme.surface),
         greaterThanOrEqualTo(4.5),
       );
       expect(
         _contrast(scheme.outline, scheme.surface),
         greaterThanOrEqualTo(3),
       );
-    }
-  });
+    });
+  }
 }
 
 double _contrast(Color foreground, Color background) {
