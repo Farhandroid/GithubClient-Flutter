@@ -63,32 +63,88 @@ final class _ProfileBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final window = WindowSizeClass.fromWidth(MediaQuery.sizeOf(context).width);
-    final header = ProfileHeader(profile: profile);
-    final repos = _RepoList(login: login, repositories: repositories);
-    final body = window == WindowSizeClass.expanded
-        ? Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: SingleChildScrollView(child: header)),
-              Expanded(flex: 2, child: repos),
-            ],
-          )
-        : Column(
-            children: [
-              header,
-              Expanded(child: repos),
-            ],
-          );
+    if (window == WindowSizeClass.expanded) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: ProfileHeader(profile: profile),
+            ),
+          ),
+          Expanded(
+            flex: 2,
+            child: _RepoList(login: login, repositories: repositories),
+          ),
+        ],
+      );
+    }
 
-    if (window == WindowSizeClass.medium) {
-      return Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
-          child: body,
+    final scroll = CustomScrollView(
+      key: const PageStorageKey<String>('profile-repos'),
+      slivers: [
+        SliverToBoxAdapter(child: ProfileHeader(profile: profile)),
+        _repoSliver(context, window),
+      ],
+    );
+    if (window != WindowSizeClass.medium) {
+      return scroll;
+    }
+    return _MediumWidth(child: scroll);
+  }
+
+  Widget _repoSliver(BuildContext context, WindowSizeClass window) {
+    if (repositories.isEmpty) {
+      return SliverFillRemaining(
+        hasScrollBody: false,
+        child: StateMessage.empty(
+          message: context.l10n.profileNoRepositories(login),
         ),
       );
     }
-    return body;
+
+    final padding = window == WindowSizeClass.compact
+        ? AppSpacing.lg
+        : AppSpacing.xl;
+    final now = DateTime.now();
+    return SliverPadding(
+      padding: EdgeInsets.all(padding),
+      sliver: SliverList.builder(
+        itemCount: repositories.length,
+        itemBuilder: (context, index) {
+          return RepoCard(
+            now: now,
+            onTap: pendingRepositoryTap,
+            repository: repositories[index],
+          );
+        },
+      ),
+    );
+  }
+}
+
+final class _MediumWidth extends StatelessWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth > AppSizes.contentMaxWidth
+            ? AppSizes.contentMaxWidth
+            : constraints.maxWidth;
+        return Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            height: constraints.maxHeight,
+            width: width,
+            child: child,
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -107,15 +163,10 @@ final class _RepoList extends StatelessWidget {
     }
 
     final now = DateTime.now();
-    final window = WindowSizeClass.fromWidth(MediaQuery.sizeOf(context).width);
-    final padding = window == WindowSizeClass.compact
-        ? AppSpacing.lg
-        : AppSpacing.xl;
-
     return ListView.builder(
       key: const PageStorageKey<String>('profile-repos'),
       itemCount: repositories.length,
-      padding: EdgeInsets.all(padding),
+      padding: const EdgeInsets.all(AppSpacing.xl),
       itemBuilder: (context, index) {
         return RepoCard(
           now: now,

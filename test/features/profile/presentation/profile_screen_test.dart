@@ -184,6 +184,42 @@ void main() {
     }
   });
 
+  testWidgets('landscape and 200% text scroll to the header and first repo', (
+    tester,
+  ) async {
+    stubSuccess();
+    tester.view
+      ..physicalSize = const Size(915, 412)
+      ..devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await pumpScreen(tester);
+    await tester.pump();
+
+    await tester.scrollUntilVisible(
+      find.text('Tom Preston-Werner'),
+      200,
+      scrollable: find.descendant(
+        of: find.byType(SingleChildScrollView),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.scrollUntilVisible(
+      find.text('god'),
+      200,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey<String>('profile-repos')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+
+    expect(find.text('Tom Preston-Werner'), findsOneWidget);
+    expect(find.text('god'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('light, dark, and 200% text do not overflow', (tester) async {
     stubSuccess();
     tester.view
