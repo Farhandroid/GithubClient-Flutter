@@ -18,10 +18,11 @@ void main() {
   GithubApi apiWith(
     FakeHttpClientAdapter adapter, {
     bool enableLogging = false,
+    DateTime Function()? now,
   }) {
     final dio = createGithubDio(githubApiConfig, enableLogging: enableLogging)
       ..httpClientAdapter = adapter;
-    return GithubApi(dio);
+    return GithubApi(dio, now: now);
   }
 
   test('closes the dio client when the provider is disposed', () async {
@@ -131,6 +132,57 @@ void main() {
         ),
       );
     }
+  });
+
+  test('maps a secondary rate limit from retry-after seconds', () async {
+    final now = DateTime.utc(2026, 6, 15, 12);
+    for (final status in [403, 429]) {
+      final adapter = FakeHttpClientAdapter(
+        (options) async => jsonBody(
+          '{"message":"secondary rate limit"}',
+          status,
+          headers: {
+            'retry-after': ['120'],
+            'x-ratelimit-remaining': ['10'],
+          },
+        ),
+      );
+      await expectLater(
+        apiWith(adapter, now: () => now).get('/users'),
+        throwsA(
+          isA<RateLimitedFailure>().having(
+            (failure) => failure.resetAt,
+            'resetAt',
+            now.add(const Duration(seconds: 120)),
+          ),
+        ),
+      );
+    }
+  });
+
+  test('keeps the primary reset time when the limit is spent', () async {
+    final now = DateTime.utc(2026, 6, 15, 12);
+    final adapter = FakeHttpClientAdapter(
+      (options) async => jsonBody(
+        '{"message":"rate limit"}',
+        403,
+        headers: {
+          'retry-after': ['30'],
+          'x-ratelimit-remaining': ['0'],
+          'x-ratelimit-reset': ['$resetSeconds'],
+        },
+      ),
+    );
+    await expectLater(
+      apiWith(adapter, now: () => now).get('/users'),
+      throwsA(
+        isA<RateLimitedFailure>().having(
+          (failure) => failure.resetAt,
+          'resetAt',
+          resetAt,
+        ),
+      ),
+    );
   });
 
   test('does not treat a 403 with remaining requests as a rate limit', () {

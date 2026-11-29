@@ -35,9 +35,10 @@ Dio createGithubDio(ApiConfig config, {required bool enableLogging}) {
 
 /// One place that performs GitHub requests and maps their errors.
 class GithubApi {
-  new(this._dio);
+  new(this._dio, {DateTime Function()? now}) : _now = now ?? DateTime.now;
 
   final Dio _dio;
+  final DateTime Function() _now;
 
   /// GET [path]. [path] must already be a safe relative path.
   Future<Response<dynamic>> get(
@@ -47,7 +48,7 @@ class GithubApi {
     try {
       return await _dio.get<dynamic>(path, queryParameters: queryParameters);
     } on DioException catch (error) {
-      throw mapDioException(error);
+      throw mapDioException(error, now: _now);
     }
   }
 }
