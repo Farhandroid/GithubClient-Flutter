@@ -49,7 +49,9 @@ class UserListScreen extends ConsumerWidget {
                 resetAt: error.resetAt,
                 builder: (context, minutes, canRetry) {
                   return StateMessage.rateLimit(
-                    message: context.l10n.stateRateLimitMessage(minutes),
+                    message: canRetry
+                        ? context.l10n.stateRateLimitReady
+                        : context.l10n.stateRateLimitMessage(minutes),
                     onRetry: canRetry
                         ? () {
                             unawaited(
@@ -136,7 +138,9 @@ final class _UserListState extends State<_UserList> {
               builder: (context, minutes, canRetry) {
                 return _MoreFooter(
                   isLoading: false,
-                  message: context.l10n.stateRateLimitMessage(minutes),
+                  message: canRetry
+                      ? context.l10n.stateRateLimitReady
+                      : context.l10n.stateRateLimitMessage(minutes),
                   retryEnabled: canRetry,
                   onRetry: widget.onLoadMore,
                 );

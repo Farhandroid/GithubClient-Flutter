@@ -32,6 +32,8 @@
   "@stateOfflineBanner": {"description": "Banner shown when offline with cached data."},
   "stateRateLimitMessage": "{minutes, plural, =1{GitHub limit reached. Try again in 1 minute.} other{GitHub limit reached. Try again in {minutes} minutes.}}",
   "@stateRateLimitMessage": {"description": "Message when the GitHub API rate limit is hit.", "placeholders": {"minutes": {"type": "int"}}},
+  "stateRateLimitReady": "You can try again now.",
+  "@stateRateLimitReady": {"description": "Shown when the GitHub rate limit has reset and retry is enabled."},
   "commonTryAgain": "Try again",
   "@commonTryAgain": {"description": "Retry button on error states."},
   "commonLoading": "Loading",
