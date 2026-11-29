@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/core/clock.dart';
+import 'package:github_client_flutter/core/network/api_failure.dart';
+import 'package:github_client_flutter/core/widgets/rate_limit_recovery.dart';
 import 'package:github_client_flutter/features/profile/data/profile_repository_provider.dart';
 import 'package:github_client_flutter/features/profile/domain/profile_repository.dart';
 import 'package:github_client_flutter/features/profile/domain/repository.dart';
@@ -138,7 +141,7 @@ void main() {
     when(() => repository.getProfile(any())).thenAnswer((_) async {
       attempt += 1;
       if (attempt == 1) {
-        throw Exception('offline');
+        throw const NetworkFailure();
       }
       return profile;
     });
@@ -155,6 +158,110 @@ void main() {
 
     expect(find.text('god'), findsOneWidget);
     expect(find.text(l10n.profileLoadError), findsNothing);
+  });
+
+  testWidgets('shows a not-found message without retry', (tester) async {
+    when(() => repository.getProfile(any())).thenAnswer((_) async {
+      throw const NotFoundFailure();
+    });
+    when(() => repository.getRepositories(any()))
+        .thenAnswer((_) async => repositories);
+
+    await pumpScreen(tester);
+    await tester.pump();
+
+    expect(find.text(l10n.profileNotFound('mojombo')), findsOneWidget);
+    expect(find.text(l10n.profileLoadError), findsNothing);
+    expect(find.byType(FilledButton), findsNothing);
+  });
+
+  testWidgets('counts down a rate limit and retries after the reset', (
+    tester,
+  ) async {
+    var now = DateTime.utc(2026, 6, 15, 12);
+    var attempt = 0;
+    when(() => repository.getProfile(any())).thenAnswer((_) async {
+      attempt += 1;
+      if (attempt == 1) {
+        throw RateLimitedFailure(now.add(const Duration(minutes: 2)));
+      }
+      return profile;
+    });
+    when(() => repository.getRepositories(any()))
+        .thenAnswer((_) async => repositories);
+
+    await tester.pumpApp(
+      const ProfileScreen(login: 'mojombo'),
+      overrides: [...overrides(), clockProvider.overrideWithValue(() => now)],
+    );
+    await tester.pump();
+
+    expect(find.text(l10n.stateRateLimitMessage(2)), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+
+    now = now.add(const Duration(minutes: 1));
+    await tester.pump(const Duration(minutes: 1));
+    expect(find.text(l10n.stateRateLimitMessage(1)), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+
+    now = now.add(const Duration(minutes: 1));
+    await tester.pump(const Duration(minutes: 1));
+    expect(find.text(l10n.stateRateLimitMessage(0)), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNotNull,
+    );
+
+    await tester.tap(find.text(l10n.commonTryAgain));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('god'), findsOneWidget);
+    expect(find.byType(RateLimitRecovery), findsNothing);
+  });
+
+  testWidgets('cancels the profile rate-limit timer when disposed', (
+    tester,
+  ) async {
+    final now = DateTime.utc(2026, 6, 15, 12);
+    when(() => repository.getProfile(any())).thenAnswer((_) async {
+      throw RateLimitedFailure(now.add(const Duration(minutes: 5)));
+    });
+    when(() => repository.getRepositories(any()))
+        .thenAnswer((_) async => repositories);
+
+    await tester.pumpApp(
+      const ProfileScreen(login: 'mojombo'),
+      overrides: [...overrides(), clockProvider.overrideWithValue(() => now)],
+    );
+    await tester.pump();
+    expect(find.byType(RateLimitRecovery), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 5));
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('does not start a timer when the profile is not rate limited', (
+    tester,
+  ) async {
+    stubSuccess();
+
+    await pumpScreen(tester);
+    await tester.pump();
+
+    expect(find.byType(RateLimitRecovery), findsNothing);
+    await tester.pump(const Duration(minutes: 3));
+
+    verify(() => repository.getProfile(any())).called(1);
+    expect(find.text('god'), findsOneWidget);
   });
 
   testWidgets('puts the header beside the repos on a wide window', (
