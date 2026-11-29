@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:github_client_flutter/app/router/app_routes.dart';
 import 'package:github_client_flutter/app/theme/app_breakpoints.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
@@ -13,6 +14,7 @@ import 'package:github_client_flutter/features/profile/domain/user_profile.dart'
 import 'package:github_client_flutter/features/profile/presentation/user_profile_notifier.dart';
 import 'package:github_client_flutter/features/profile/presentation/widgets/profile_header.dart';
 import 'package:github_client_flutter/features/profile/presentation/widgets/repo_card.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -140,11 +142,23 @@ final class _ProfileBody extends StatelessWidget {
       sliver: SliverList.builder(
         itemCount: repositories.length,
         itemBuilder: (context, index) {
-          return RepoCard(repository: repositories[index]);
+          return RepoCard(
+            repository: repositories[index],
+            onTap: () =>
+                _openRepository(context, login, repositories[index].name),
+          );
         },
       ),
     );
   }
+}
+
+void _openRepository(BuildContext context, String owner, String name) {
+  final path = AppRoutes.repoDetailPath(owner, name);
+  if (path == null) {
+    return;
+  }
+  unawaited(context.push(path));
 }
 
 final class _MediumWidth extends StatelessWidget {
@@ -191,7 +205,11 @@ final class _RepoList extends StatelessWidget {
       itemCount: repositories.length,
       padding: const EdgeInsets.all(AppSpacing.xl),
       itemBuilder: (context, index) {
-        return RepoCard(repository: repositories[index]);
+        return RepoCard(
+          repository: repositories[index],
+          onTap: () =>
+              _openRepository(context, login, repositories[index].name),
+        );
       },
     );
   }

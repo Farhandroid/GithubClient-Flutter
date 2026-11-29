@@ -16,6 +16,22 @@ void main() {
     expect(AppRoutes.profilePath('a b'), '/users/a%20b');
   });
 
+  test('repoDetailPath validates and encodes both segments', () {
+    expect(AppRoutes.repoDetail, '/repos/:owner/:name');
+    expect(
+      AppRoutes.repoDetailPath('octocat', 'Hello-World'),
+      '/repos/${Uri.encodeComponent('octocat')}/${Uri.encodeComponent('Hello-World')}',
+    );
+    expect(
+      AppRoutes.repoDetailPath('a.b_c-d', 'repo.name'),
+      '/repos/a.b_c-d/repo.name',
+    );
+    expect(AppRoutes.repoDetailPath('own/er', 'name'), isNull);
+    expect(AppRoutes.repoDetailPath('owner', 'na me'), isNull);
+    expect(AppRoutes.repoDetailPath('', 'name'), isNull);
+    expect(AppRoutes.repoDetailPath('a' * 101, 'name'), isNull);
+  });
+
   test('router provider starts at the user list', () {
     final container = ProviderContainer.test();
 
