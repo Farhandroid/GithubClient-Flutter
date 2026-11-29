@@ -109,6 +109,43 @@ Follow every rule below on every task. If a rule conflicts with a request, say s
 - Never hardcode a color, font size, spacing, radius or user-facing string in a widget.
 - If something is not defined there, ask before adding it. If a design change is agreed, update `docs/design_system.md` in the same PR.
 
+## 9. Review the code before every push
+
+Before **every** `git push`, review your own changes thoroughly, the way a strict PR reviewer would. Push only when the review finds no issues.
+
+1. Look at the full change against the base branch: `git diff <base>...HEAD` and `git log <base>..HEAD`. Read every changed file in full, not just the diff hunks.
+2. Check each of these:
+   - **Correctness:** logic errors, edge cases (empty, null, errors, very long text), race conditions and concurrent calls, async code that can hang or leak, resources that aren't disposed.
+   - **Architecture:** clean architecture layers and dependency direction, no business logic in widgets.
+   - **Rules:** every rule in this file and in `docs/design_system.md`; no hardcoded colors, sizes, spacing or user-facing strings.
+   - **Tests:** every new or changed class is tested, tests check behavior (not just that something renders), failure paths are covered, no test touches the network, and cleanup is failure-safe (`addTearDown`).
+   - **UI:** what the user sees matches what it does (e.g. no "tap me" affordance on something that can't be tapped); light and dark themes; portrait and landscape; 200% text scale; accessibility.
+   - **Code quality:** clear names, no dead code, no duplication, no unnecessary or repeated comments, no unexplained lint suppressions.
+   - **Performance:** no unnecessary rebuilds, no heavy work in `build()`, lazy lists.
+   - **Security:** everything in rule 10.
+   - **Git:** commits are small and correctly scoped, messages are clear, no `Co-authored-by` trailers, the branch name follows rule 5, and the PR is still small.
+3. Run all the checks from rule 7 and the tests.
+4. If you find any issue, fix it (in the commit it belongs to, or as a new commit if the branch is already pushed), then review again from step 1.
+5. Push only when a full review finds no issues. If an issue can't be fixed, do **not** push: tell the user what it is and why.
+6. When you report the push, list what you reviewed and confirm that no issues remain. Never skip this review, even for small or docs-only changes.
+
+## 10. Security
+
+Treat security as a requirement, not a later step. If a change touches any of these areas, say so in the PR under "Downsides and risks".
+
+- **Secrets never go in the repo.** No API tokens, keys, passwords or signing files in code, commits, tests, CI logs or screenshots.
+  - The GitHub token belongs in the BFF (server side). If the app ever needs a build-time value, pass it with `--dart-define-from-file` from a file that is in `.gitignore`.
+  - Keep `.env*`, `key.properties`, `*.jks`, `*.keystore`, `*.p12` and `*.mobileprovision` in `.gitignore`.
+  - If a secret is ever committed, **stop immediately and tell the user**. The secret must be revoked and rotated; removing it in a later commit is not enough.
+- **Network:** HTTPS only. Never allow cleartext traffic (Android `usesCleartextTraffic`, iOS ATS exceptions). Set timeouts on every request. Never disable certificate checks, not even for debugging.
+- **Untrusted data:** treat every API response as untrusted. Parse defensively (missing fields, wrong types, nulls), never crash on bad data, and never build URLs or file paths from raw input without validating them.
+- **WebView:** load only `https://github.com` pages. Block navigation to other hosts (open them in the external browser instead), keep JavaScript channels off, and don't expose any app data to web content.
+- **Logging:** no tokens, headers with credentials or personal data in logs. Only log in debug builds (`kDebugMode`). User-facing errors never show exceptions, status codes or stack traces (design doc §9).
+- **Local storage:** only cache public data (users, repos). Anything sensitive goes in `flutter_secure_storage`, never in plain files, shared preferences or an unencrypted database.
+- **Dependencies:** ask before adding any package. Prefer packages from verified publishers with good pub.dev scores and recent releases. Keep them up to date, and never use a package with a known vulnerability.
+- **CI:** give workflows the least permissions they need (`permissions: contents: read` by default). Pin actions to exact versions. Use GitHub Actions secrets for any secret, and never print them.
+- **Release builds:** build with `--obfuscate --split-debug-info`, and keep signing keys and debug symbols out of the repo.
+
 ---
 
 ## Commands
