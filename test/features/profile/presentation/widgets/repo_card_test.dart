@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/core/clock.dart';
 import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/features/profile/presentation/widgets/repo_card.dart';
 import 'package:github_client_flutter/l10n/app_localizations.dart';
@@ -9,6 +10,7 @@ import '../../../../helpers/pump_app.dart';
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
   final now = DateTime(2026, 6, 15, 12);
+  final overrides = [clockProvider.overrideWithValue(now)];
   final repository = Repository(
     id: 1,
     name: 'god',
@@ -23,8 +25,9 @@ void main() {
   testWidgets('shows the repo and announces the full label', (tester) async {
     await tester.pumpApp(
       Scaffold(
-        body: RepoCard(now: now, onTap: () {}, repository: repository),
+        body: RepoCard(onTap: () {}, repository: repository),
       ),
+      overrides: overrides,
     );
 
     expect(find.text('god'), findsOneWidget);
@@ -42,9 +45,8 @@ void main() {
 
   testWidgets('without onTap it is not a button', (tester) async {
     await tester.pumpApp(
-      Scaffold(
-        body: RepoCard(now: now, repository: repository),
-      ),
+      Scaffold(body: RepoCard(repository: repository)),
+      overrides: overrides,
     );
 
     expect(
@@ -66,12 +68,9 @@ void main() {
     var tapped = false;
     await tester.pumpApp(
       Scaffold(
-        body: RepoCard(
-          now: now,
-          onTap: () => tapped = true,
-          repository: repository,
-        ),
+        body: RepoCard(onTap: () => tapped = true, repository: repository),
       ),
+      overrides: overrides,
     );
 
     expect(
@@ -94,7 +93,6 @@ void main() {
     await tester.pumpApp(
       Scaffold(
         body: RepoCard(
-          now: now,
           onTap: () {},
           repository: Repository(
             id: 3,
@@ -108,6 +106,7 @@ void main() {
           ),
         ),
       ),
+      overrides: overrides,
     );
 
     expect(find.text('grit'), findsOneWidget);
@@ -124,7 +123,6 @@ void main() {
     await tester.pumpApp(
       Scaffold(
         body: RepoCard(
-          now: now,
           onTap: () {},
           repository: Repository(
             id: 4,
@@ -138,6 +136,7 @@ void main() {
           ),
         ),
       ),
+      overrides: overrides,
     );
 
     expect(

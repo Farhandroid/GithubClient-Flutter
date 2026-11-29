@@ -1,6 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:github_client_flutter/app/theme/app_colors.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
+import 'package:github_client_flutter/core/clock.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
 import 'package:github_client_flutter/core/format/compact_count.dart';
 import 'package:github_client_flutter/core/format/relative_time.dart';
@@ -8,20 +10,14 @@ import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
-final class RepoCard extends StatelessWidget {
-  const new({
-    required this.repository,
-    required this.now,
-    this.onTap,
-    super.key,
-  });
+final class RepoCard extends ConsumerWidget {
+  const new({required this.repository, this.onTap, super.key});
 
   final Repository repository;
   final VoidCallback? onTap;
-  final DateTime now;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = context.l10n;
@@ -86,7 +82,11 @@ final class RepoCard extends StatelessWidget {
                           ],
                         ),
                         Text(
-                          relativeUpdateLabel(l10n, repository.updatedAt, now),
+                          relativeUpdateLabel(
+                            l10n,
+                            repository.updatedAt,
+                            ref.watch(clockProvider),
+                          ),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),

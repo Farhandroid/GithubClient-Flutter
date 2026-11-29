@@ -103,13 +103,12 @@ final class _ProfileBody extends StatelessWidget {
     final padding = window == WindowSizeClass.compact
         ? AppSpacing.lg
         : AppSpacing.xl;
-    final now = DateTime.now();
     return SliverPadding(
       padding: EdgeInsets.all(padding),
       sliver: SliverList.builder(
         itemCount: repositories.length,
         itemBuilder: (context, index) {
-          return RepoCard(now: now, repository: repositories[index]);
+          return RepoCard(repository: repositories[index]);
         },
       ),
     );
@@ -155,13 +154,12 @@ final class _RepoList extends StatelessWidget {
       );
     }
 
-    final now = DateTime.now();
     return ListView.builder(
       key: const PageStorageKey<String>('profile-repos'),
       itemCount: repositories.length,
       padding: const EdgeInsets.all(AppSpacing.xl),
       itemBuilder: (context, index) {
-        return RepoCard(now: now, repository: repositories[index]);
+        return RepoCard(repository: repositories[index]);
       },
     );
   }
