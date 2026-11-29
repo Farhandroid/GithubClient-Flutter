@@ -9,7 +9,7 @@ import '../helpers/pending_user_repository.dart';
 import '../helpers/pump_app.dart';
 
 void main() {
-  testWidgets('pumpApp shows the placeholder user list', (tester) async {
+  testWidgets('pumpApp shows the user list screen', (tester) async {
     await tester.pumpApp(
       const UserListScreen(),
       overrides: [pendingUsersOverride],
