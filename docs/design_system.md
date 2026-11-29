@@ -235,6 +235,14 @@ Every screen shows a shimmer skeleton while its first content loads. The skeleto
 | Profile | avatar circle (`avatarProfile`), name and @login lines, 3 chip shapes, 4 RepoCard-shaped blocks; expanded: header left (1/3), cards right |
 | Repo detail (first load only) | title line, description line, 3 small chips, 8 text lines of varying width |
 
+Chosen measurements, as built:
+
+- **Highlight band:** a three-stop gradient (`surfaceContainerHigh`, `surfaceContainerHighest`, `surfaceContainerHigh`) painted in a rect as wide and as tall as the skeleton. The highlight is the center stop. The rect moves from one full width off the left edge to one full width off the right edge over the 1.5 s loop.
+- **User list lines:** the first line is 55% of the row wide and `md` tall; the second is 35% wide and `sm` tall.
+- **Profile lines:** name 0.55 wide and `xl` tall; @login 0.35 wide and `md` tall; each repository block is 0.45 wide and `lg` tall, then 0.9 and 0.6 wide and `sm` tall.
+- **Repo detail:** title 0.62 wide and `xl` tall; description 0.84 wide and `md` tall; chips are `xxl * 2`, `xxl * 3`, and `xxl * 2` wide and `xl` tall; the eight lines are 0.92, 0.8, 0.7, 0.88, 0.55, 0.76, 0.64, and 0.4 wide and `sm` tall.
+- **First load of repo detail:** the skeleton fades out over 200 ms, then it is removed. Reduce motion removes it immediately.
+
 ## 9. Voice, copy and localization
 
 ### 9.1 Voice
