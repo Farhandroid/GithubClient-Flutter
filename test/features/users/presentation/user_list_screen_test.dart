@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/core/clock.dart';
+import 'package:github_client_flutter/core/network/api_failure.dart';
+import 'package:github_client_flutter/core/widgets/rate_limit_recovery.dart';
 import 'package:github_client_flutter/features/users/data/user_repository_provider.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
 import 'package:github_client_flutter/features/users/domain/user_repository.dart';
@@ -91,7 +94,7 @@ void main() {
     when(repository.getUsers).thenAnswer((_) async {
       attempt += 1;
       if (attempt == 1) {
-        throw Exception('offline');
+        throw const NetworkFailure();
       }
       return users;
     });
@@ -106,6 +109,93 @@ void main() {
 
     expect(find.text('mojombo'), findsOneWidget);
     expect(find.text(l10n.userListLoadError), findsNothing);
+  });
+
+  testWidgets('counts down a rate limit and retries after the reset', (
+    tester,
+  ) async {
+    var now = DateTime.utc(2026, 6, 15, 12);
+    var attempt = 0;
+    when(repository.getUsers).thenAnswer((_) async {
+      attempt += 1;
+      if (attempt == 1) {
+        throw RateLimitedFailure(now.add(const Duration(minutes: 2)));
+      }
+      return users;
+    });
+
+    await tester.pumpApp(
+      const UserListScreen(),
+      overrides: [...overrides(), clockProvider.overrideWithValue(() => now)],
+    );
+    await tester.pump();
+
+    expect(find.text(l10n.stateRateLimitMessage(2)), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+
+    now = now.add(const Duration(minutes: 1));
+    await tester.pump(const Duration(minutes: 1));
+
+    expect(find.text(l10n.stateRateLimitMessage(1)), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+
+    now = now.add(const Duration(minutes: 1));
+    await tester.pump(const Duration(minutes: 1));
+
+    expect(find.text(l10n.stateRateLimitMessage(0)), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNotNull,
+    );
+
+    await tester.tap(find.text(l10n.commonTryAgain));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('mojombo'), findsOneWidget);
+    expect(find.byType(RateLimitRecovery), findsNothing);
+  });
+
+  testWidgets('cancels the rate-limit timer when the screen is disposed', (
+    tester,
+  ) async {
+    final now = DateTime.utc(2026, 6, 15, 12);
+    when(repository.getUsers).thenAnswer((_) async {
+      throw RateLimitedFailure(now.add(const Duration(minutes: 5)));
+    });
+
+    await tester.pumpApp(
+      const UserListScreen(),
+      overrides: [...overrides(), clockProvider.overrideWithValue(() => now)],
+    );
+    await tester.pump();
+    expect(find.byType(RateLimitRecovery), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(minutes: 5));
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('does not start a timer when the list is not rate limited', (
+    tester,
+  ) async {
+    when(repository.getUsers).thenAnswer((_) async => users);
+
+    await pumpScreen(tester);
+    await tester.pump();
+
+    expect(find.byType(RateLimitRecovery), findsNothing);
+    await tester.pump(const Duration(minutes: 3));
+
+    verify(repository.getUsers).called(1);
+    expect(find.text('mojombo'), findsOneWidget);
   });
 
   testWidgets('uses one column on phones and two on wide windows', (

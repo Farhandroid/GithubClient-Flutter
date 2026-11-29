@@ -28,9 +28,8 @@ final class StateMessage extends StatelessWidget {
     required this.onRetry,
   }) : _variant = _Variant.error;
 
-  const StateMessage.rateLimit({super.key, required this.message})
-    : _variant = _Variant.rateLimit,
-      onRetry = null;
+  const StateMessage.rateLimit({super.key, required this.message, this.onRetry})
+    : _variant = _Variant.rateLimit;
 
   const StateMessage.offline({super.key, required this.message})
     : _variant = _Variant.offline,
@@ -177,7 +176,7 @@ final class _Centered extends StatelessWidget {
               if (isError || isRateLimit) ...[
                 const SizedBox(height: AppSpacing.xl),
                 FilledButton(
-                  onPressed: isRateLimit ? null : onRetry,
+                  onPressed: onRetry,
                   child: Text(context.l10n.commonTryAgain),
                 ),
               ],

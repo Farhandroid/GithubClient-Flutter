@@ -5,6 +5,8 @@ import 'package:github_client_flutter/app/theme/app_breakpoints.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
+import 'package:github_client_flutter/core/network/api_failure.dart';
+import 'package:github_client_flutter/core/widgets/rate_limit_recovery.dart';
 import 'package:github_client_flutter/core/widgets/state_message.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_notifier.dart';
@@ -32,12 +34,31 @@ class UserListScreen extends ConsumerWidget {
           data: (list) => list.isEmpty
               ? StateMessage.empty(message: context.l10n.userListEmpty)
               : _UserList(users: list),
-          error: (_, _) => StateMessage.error(
-            message: context.l10n.userListLoadError,
-            onRetry: () {
-              unawaited(ref.read(userListProvider.notifier).retry());
-            },
-          ),
+          error: (error, _) {
+            if (error is RateLimitedFailure) {
+              return RateLimitRecovery(
+                resetAt: error.resetAt,
+                builder: (context, minutes, canRetry) {
+                  return StateMessage.rateLimit(
+                    message: context.l10n.stateRateLimitMessage(minutes),
+                    onRetry: canRetry
+                        ? () {
+                            unawaited(
+                              ref.read(userListProvider.notifier).retry(),
+                            );
+                          }
+                        : null,
+                  );
+                },
+              );
+            }
+            return StateMessage.error(
+              message: context.l10n.userListLoadError,
+              onRetry: () {
+                unawaited(ref.read(userListProvider.notifier).retry());
+              },
+            );
+          },
           loading: () => const StateMessage.loading(),
         ),
       ),
