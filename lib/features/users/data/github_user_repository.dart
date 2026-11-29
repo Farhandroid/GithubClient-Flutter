@@ -2,17 +2,21 @@ import 'package:github_client_flutter/core/network/api_failure.dart';
 import 'package:github_client_flutter/core/network/github_api.dart';
 import 'package:github_client_flutter/features/users/data/user_dto.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
+import 'package:github_client_flutter/features/users/domain/user_page.dart';
 import 'package:github_client_flutter/features/users/domain/user_repository.dart';
 
-/// First page of public users from `GET /users`.
+/// Pages of public users from `GET /users`.
 final class GithubUserRepository implements UserRepository {
   const new(this._api);
 
   final GithubApi _api;
 
   @override
-  Future<List<User>> getUsers() async {
-    final response = await _api.get('/users');
+  Future<UserPage> getUsers({required int? since}) async {
+    final response = await _api.get(
+      '/users',
+      queryParameters: since == null ? null : {'since': since},
+    );
     final data = response.data;
     if (data is! List<dynamic>) {
       throw const UnknownFailure();
@@ -25,8 +29,20 @@ final class GithubUserRepository implements UserRepository {
         users.add(user);
       }
     }
-    return users;
+    return UserPage(
+      users: users,
+      nextSince: _nextSince(response.headers['link']),
+    );
   }
+}
+
+int? _nextSince(List<String>? links) {
+  if (links == null || links.isEmpty) {
+    return null;
+  }
+  final match = RegExp(r'<([^>]+)>;\s*rel="next"').firstMatch(links.join(', '));
+  final since = Uri.tryParse(match?.group(1) ?? '')?.queryParameters['since'];
+  return int.tryParse(since ?? '');
 }
 
 User? _readUser(Object? item) {

@@ -6,6 +6,7 @@ import 'package:github_client_flutter/core/clock.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
 import 'package:github_client_flutter/features/users/data/user_repository_provider.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
+import 'package:github_client_flutter/features/users/domain/user_page.dart';
 import 'package:github_client_flutter/features/users/domain/user_repository.dart';
 import 'package:github_client_flutter/features/users/presentation/user_avatar_cache_manager.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_screen.dart';
@@ -58,8 +59,9 @@ void main() {
   }
 
   testWidgets('shows a loading skeleton first', (tester) async {
-    final pending = Completer<List<User>>();
-    when(repository.getUsers).thenAnswer((_) => pending.future);
+    final pending = Completer<UserPage>();
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) => pending.future);
 
     await pumpScreen(tester);
 
@@ -68,7 +70,8 @@ void main() {
   });
 
   testWidgets('shows users', (tester) async {
-    when(repository.getUsers).thenAnswer((_) async => users);
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async => const UserPage(users: users, nextSince: null));
 
     await pumpScreen(tester);
     await tester.pump();
@@ -80,7 +83,9 @@ void main() {
   });
 
   testWidgets('shows the empty state', (tester) async {
-    when(repository.getUsers).thenAnswer((_) async => const <User>[]);
+    when(
+      () => repository.getUsers(since: any(named: 'since')),
+    ).thenAnswer((_) async => const UserPage(users: <User>[], nextSince: null));
 
     await pumpScreen(tester);
     await tester.pump();
@@ -90,13 +95,14 @@ void main() {
 
   testWidgets('retries after an error', (tester) async {
     var attempt = 0;
-    when(repository.getUsers).thenAnswer((_) async {
-      attempt += 1;
-      if (attempt == 1) {
-        throw const NetworkFailure();
-      }
-      return users;
-    });
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async {
+          attempt += 1;
+          if (attempt == 1) {
+            throw const NetworkFailure();
+          }
+          return const UserPage(users: users, nextSince: null);
+        });
 
     await pumpScreen(tester);
     await tester.pump();
@@ -111,9 +117,10 @@ void main() {
   });
 
   testWidgets('shows a rate limit and disables retry', (tester) async {
-    when(repository.getUsers).thenAnswer((_) async {
-      throw RateLimitedFailure(DateTime.utc(2026, 6, 15, 13));
-    });
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async {
+          throw RateLimitedFailure(DateTime.utc(2026, 6, 15, 13));
+        });
 
     await tester.pumpApp(
       const UserListScreen(),
@@ -134,7 +141,8 @@ void main() {
   testWidgets('uses one column on phones and two on wide windows', (
     tester,
   ) async {
-    when(repository.getUsers).thenAnswer((_) async => users);
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async => const UserPage(users: users, nextSince: null));
     const sizes = <(Size, int)>[
       (Size(360, 640), 1),
       (Size(412, 915), 1),
@@ -159,7 +167,8 @@ void main() {
   });
 
   testWidgets('light, dark, and 200% text do not overflow', (tester) async {
-    when(repository.getUsers).thenAnswer((_) async => users);
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async => const UserPage(users: users, nextSince: null));
     tester.view
       ..physicalSize = const Size(360, 640)
       ..devicePixelRatio = 1;
@@ -179,7 +188,8 @@ void main() {
   });
 
   testWidgets('resizing and theme changes do not fetch again', (tester) async {
-    when(repository.getUsers).thenAnswer((_) async => users);
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async => const UserPage(users: users, nextSince: null));
     tester.view
       ..physicalSize = const Size(360, 640)
       ..devicePixelRatio = 1;
@@ -195,11 +205,12 @@ void main() {
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     await tester.pump(const Duration(milliseconds: 300));
 
-    verify(repository.getUsers).called(1);
+    verify(() => repository.getUsers(since: any(named: 'since'))).called(1);
   });
 
   testWidgets('meets tap target and contrast guidelines', (tester) async {
-    when(repository.getUsers).thenAnswer((_) async => users);
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async => const UserPage(users: users, nextSince: null));
     tester.view
       ..physicalSize = const Size(360, 640)
       ..devicePixelRatio = 1;
@@ -213,4 +224,200 @@ void main() {
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(textContrastGuideline));
   });
+
+  testWidgets('loads the next page when the end is visible', (tester) async {
+    when(() => repository.getUsers(since: any(named: 'since'))).thenAnswer((
+      invocation,
+    ) async {
+      final since = invocation.namedArguments[#since] as int?;
+      if (since == null) {
+        return const UserPage(users: users, nextSince: 2);
+      }
+      return const UserPage(
+        users: [
+          User(id: 46, login: 'next-user', avatarUrl: 'https://example.com/46'),
+        ],
+        nextSince: null,
+      );
+    });
+
+    await pumpScreen(tester);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('mojombo'), findsOneWidget);
+    expect(find.text('next-user'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('stops when there is no next page', (tester) async {
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async => const UserPage(users: users, nextSince: null));
+
+    await pumpScreen(tester);
+    await tester.pump();
+    await tester.pump();
+
+    verify(() => repository.getUsers(since: any(named: 'since'))).called(1);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('keeps loaded users and retries a failed next page', (
+    tester,
+  ) async {
+    var nextAttempt = 0;
+    when(() => repository.getUsers(since: any(named: 'since'))).thenAnswer((
+      invocation,
+    ) async {
+      final since = invocation.namedArguments[#since] as int?;
+      if (since == null) {
+        return const UserPage(users: users, nextSince: 2);
+      }
+      nextAttempt += 1;
+      if (nextAttempt == 1) {
+        throw const NetworkFailure();
+      }
+      return const UserPage(
+        users: [
+          User(id: 46, login: 'next-user', avatarUrl: 'https://example.com/46'),
+        ],
+        nextSince: null,
+      );
+    });
+
+    await pumpScreen(tester);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('mojombo'), findsOneWidget);
+    expect(find.text(l10n.userListLoadError), findsOneWidget);
+    await tester.tap(find.text(l10n.commonTryAgain));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('next-user'), findsOneWidget);
+    expect(find.text(l10n.userListLoadError), findsNothing);
+  });
+
+  testWidgets('shows a rate limit under the loaded users', (tester) async {
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((invocation) async {
+          final since = invocation.namedArguments[#since] as int?;
+          if (since == null) {
+            return const UserPage(users: users, nextSince: 2);
+          }
+          throw RateLimitedFailure(DateTime.utc(2026, 6, 15, 13));
+        });
+
+    await tester.pumpApp(
+      const UserListScreen(),
+      overrides: [
+        ...overrides(),
+        clockProvider.overrideWithValue(DateTime.utc(2026, 6, 15, 12)),
+      ],
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('mojombo'), findsOneWidget);
+    expect(find.text(l10n.stateRateLimitMessage(60)), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+  });
+
+  testWidgets('does not request the next page twice', (tester) async {
+    final second = Completer<UserPage>();
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((invocation) async {
+          final since = invocation.namedArguments[#since] as int?;
+          if (since == null) {
+            return const UserPage(users: users, nextSince: 2);
+          }
+          return await second.future;
+        });
+
+    await pumpScreen(tester);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+
+    verify(() => repository.getUsers(since: 2)).called(1);
+    second.complete(
+      const UserPage(
+        users: [
+          User(id: 46, login: 'next-user', avatarUrl: 'https://example.com/46'),
+        ],
+        nextSince: null,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('next-user'), findsOneWidget);
+  });
+
+  testWidgets(
+    'keeps later users and the scroll offset when the window changes',
+    (tester) async {
+      final many = [
+        for (var index = 0; index < 30; index++)
+          User(
+            id: index,
+            login: 'user-$index',
+            avatarUrl: 'https://example.com/$index',
+          ),
+      ];
+      when(() => repository.getUsers(since: any(named: 'since')))
+          .thenAnswer((invocation) async {
+            final since = invocation.namedArguments[#since] as int?;
+            if (since == null) {
+              return UserPage(users: many, nextSince: 29);
+            }
+            return const UserPage(
+              users: [
+                User(
+                  id: 46,
+                  login: 'next-user',
+                  avatarUrl: 'https://example.com/46',
+                ),
+              ],
+              nextSince: null,
+            );
+          });
+      tester.view
+        ..physicalSize = const Size(360, 640)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await pumpScreen(tester);
+      await tester.pump();
+      await tester.scrollUntilVisible(find.text('user-29'), 300);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('next-user'), findsOneWidget);
+      await tester.drag(
+        find.byKey(const PageStorageKey<String>('user-list')),
+        const Offset(0, -200),
+      );
+      await tester.pump();
+      final before = tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position
+          .pixels;
+
+      tester.view.physicalSize = const Size(640, 360);
+      await tester.pump();
+
+      final after = tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position
+          .pixels;
+      expect(before, greaterThan(0));
+      expect(after, before);
+      await tester.scrollUntilVisible(find.text('next-user'), 300);
+      expect(find.text('next-user'), findsOneWidget);
+      verify(() => repository.getUsers(since: any(named: 'since'))).called(2);
+    },
+  );
 }

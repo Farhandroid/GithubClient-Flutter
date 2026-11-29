@@ -8,6 +8,7 @@ import 'package:github_client_flutter/features/profile/domain/user_profile.dart'
 import 'package:github_client_flutter/features/profile/presentation/profile_screen.dart';
 import 'package:github_client_flutter/features/users/data/user_repository_provider.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
+import 'package:github_client_flutter/features/users/domain/user_page.dart';
 import 'package:github_client_flutter/features/users/domain/user_repository.dart';
 import 'package:github_client_flutter/features/users/presentation/user_avatar_cache_manager.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,10 +28,13 @@ void main() {
   testWidgets('a user row opens that profile', (tester) async {
     final users = _MockUsers();
     final profiles = _MockProfiles();
-    when(users.getUsers).thenAnswer(
-      (_) async => const [
-        User(id: 1, login: 'mojombo', avatarUrl: 'https://example.com/1'),
-      ],
+    when(() => users.getUsers(since: any(named: 'since'))).thenAnswer(
+      (_) async => const UserPage(
+        users: [
+          User(id: 1, login: 'mojombo', avatarUrl: 'https://example.com/1'),
+        ],
+        nextSince: null,
+      ),
     );
     when(() => profiles.getProfile(any())).thenAnswer(
       (_) async => const UserProfile(

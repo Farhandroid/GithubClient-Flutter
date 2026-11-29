@@ -30,13 +30,40 @@ void main() {
 ''', 200),
     );
 
-    final users = await repositoryFor(adapter).getUsers();
+    final page = await repositoryFor(adapter).getUsers(since: null);
 
     expect(adapter.requests.single.path, '/users');
     expect(adapter.requests.single.queryParameters, isEmpty);
-    expect(users, hasLength(1));
-    expect(users.single.login, 'mojombo');
-    expect(users.single.avatarUrl, 'https://example.com/1');
+    expect(page.nextSince, isNull);
+    expect(page.users, hasLength(1));
+    expect(page.users.single.login, 'mojombo');
+    expect(page.users.single.avatarUrl, 'https://example.com/1');
+  });
+
+  test('follows the next link since cursor', () async {
+    final adapter = FakeHttpClientAdapter((options) async {
+      final since = options.queryParameters['since'];
+      final id = since == null ? 1 : 46;
+      return jsonBody(
+        '''
+[{"id": $id, "login": "user-$id", "avatar_url": "https://example.com/$id"}]
+''',
+        200,
+        headers: {
+          if (since == null)
+            'link': ['<https://api.github.com/users?since=46>; rel="next"'],
+        },
+      );
+    });
+
+    final repository = repositoryFor(adapter);
+    final first = await repository.getUsers(since: null);
+    final second = await repository.getUsers(since: first.nextSince);
+
+    expect(first.nextSince, 46);
+    expect(second.users.single.login, 'user-46');
+    expect(second.nextSince, isNull);
+    expect(adapter.requests.last.queryParameters, {'since': 46});
   });
 
   test('rejects a body that is not a user list', () async {
@@ -45,7 +72,7 @@ void main() {
     );
 
     await expectLater(
-      repositoryFor(adapter).getUsers(),
+      repositoryFor(adapter).getUsers(since: null),
       throwsA(isA<UnknownFailure>()),
     );
   });
@@ -62,7 +89,7 @@ void main() {
     );
 
     await expectLater(
-      repositoryFor(adapter).getUsers(),
+      repositoryFor(adapter).getUsers(since: null),
       throwsA(isA<UnknownFailure>()),
     );
   });
@@ -73,7 +100,7 @@ void main() {
     );
 
     await expectLater(
-      repositoryFor(adapter).getUsers(),
+      repositoryFor(adapter).getUsers(since: null),
       throwsA(isA<NotFoundFailure>()),
     );
   });
@@ -91,7 +118,7 @@ void main() {
     );
 
     await expectLater(
-      repositoryFor(adapter).getUsers(),
+      repositoryFor(adapter).getUsers(since: null),
       throwsA(
         isA<RateLimitedFailure>().having(
           (failure) => failure.resetAt,
@@ -112,7 +139,7 @@ void main() {
     });
 
     await expectLater(
-      repositoryFor(adapter).getUsers(),
+      repositoryFor(adapter).getUsers(since: null),
       throwsA(isA<NetworkFailure>()),
     );
   });

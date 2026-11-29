@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/features/users/data/user_repository_provider.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
+import 'package:github_client_flutter/features/users/domain/user_page.dart';
 import 'package:github_client_flutter/features/users/domain/user_repository.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_notifier.dart';
+import 'package:github_client_flutter/features/users/presentation/user_list_state.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockUserRepository extends Mock implements UserRepository;
@@ -15,25 +17,30 @@ void main() {
 
   test('loads users', () async {
     final repository = _MockUserRepository();
-    when(repository.getUsers).thenAnswer((_) async => users);
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async => const UserPage(users: users, nextSince: null));
     final container = ProviderContainer.test(
       overrides: [userRepositoryProvider.overrideWithValue(repository)],
     );
 
-    expect(container.read(userListProvider), isA<AsyncLoading<List<User>>>());
-    expect(await container.read(userListProvider.future), users);
+    expect(
+      container.read(userListProvider),
+      isA<AsyncLoading<UserListState>>(),
+    );
+    expect((await container.read(userListProvider.future)).users, users);
   });
 
   test('retry loads users after an error', () async {
     final repository = _MockUserRepository();
     var attempt = 0;
-    when(repository.getUsers).thenAnswer((_) async {
-      attempt += 1;
-      if (attempt == 1) {
-        throw Exception('offline');
-      }
-      return users;
-    });
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async {
+          attempt += 1;
+          if (attempt == 1) {
+            throw Exception('offline');
+          }
+          return const UserPage(users: users, nextSince: null);
+        });
     final container = ProviderContainer.test(
       overrides: [userRepositoryProvider.overrideWithValue(repository)],
     );
@@ -46,6 +53,6 @@ void main() {
 
     await container.read(userListProvider.notifier).retry();
 
-    expect(container.read(userListProvider).value, users);
+    expect(container.read(userListProvider).value?.users, users);
   });
 }

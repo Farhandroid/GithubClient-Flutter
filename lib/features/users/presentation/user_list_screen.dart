@@ -9,8 +9,8 @@ import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
 import 'package:github_client_flutter/core/format/minutes_until_reset.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
 import 'package:github_client_flutter/core/widgets/state_message.dart';
-import 'package:github_client_flutter/features/users/domain/user.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_notifier.dart';
+import 'package:github_client_flutter/features/users/presentation/user_list_state.dart';
 import 'package:github_client_flutter/features/users/presentation/widgets/user_list_tile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,9 +32,26 @@ class UserListScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         child: users.when(
-          data: (list) => list.isEmpty
-              ? StateMessage.empty(message: context.l10n.userListEmpty)
-              : _UserList(users: list),
+          data: (state) {
+            if (state.users.isEmpty) {
+              return StateMessage.empty(message: context.l10n.userListEmpty);
+            }
+            final moreError = state.moreError;
+            return _UserList(
+              state: state,
+              rateLimitMessage: moreError is RateLimitedFailure
+                  ? context.l10n.stateRateLimitMessage(
+                      minutesUntilReset(
+                        moreError.resetAt,
+                        ref.watch(clockProvider),
+                      ),
+                    )
+                  : null,
+              onLoadMore: () {
+                unawaited(ref.read(userListProvider.notifier).loadMore());
+              },
+            );
+          },
           error: (error, _) {
             if (error is RateLimitedFailure) {
               final minutes = minutesUntilReset(
@@ -60,24 +77,46 @@ class UserListScreen extends ConsumerWidget {
 }
 
 final class _UserList extends StatelessWidget {
-  const new({required this.users});
+  const new({
+    required this.state,
+    required this.rateLimitMessage,
+    required this.onLoadMore,
+  });
 
-  final List<User> users;
+  final UserListState state;
+  final String? rateLimitMessage;
+  final VoidCallback onLoadMore;
 
   @override
   Widget build(BuildContext context) {
+    final users = state.users;
     final window = WindowSizeClass.fromWidth(MediaQuery.sizeOf(context).width);
     final columns = window == WindowSizeClass.expanded ? 2 : 1;
     final padding = window == WindowSizeClass.compact
         ? AppSpacing.lg
         : AppSpacing.xl;
     final rowCount = (users.length / columns).ceil();
+    final showFooter = state.isLoadingMore || state.moreError != null;
 
     final list = ListView.builder(
       key: const PageStorageKey<String>('user-list'),
-      itemCount: rowCount,
+      itemCount: rowCount + (showFooter ? 1 : 0),
       padding: EdgeInsets.all(padding),
       itemBuilder: (context, index) {
+        if (index == rowCount) {
+          return _MoreFooter(
+            isLoading: state.isLoadingMore,
+            message: rateLimitMessage ?? context.l10n.userListLoadError,
+            retryEnabled: rateLimitMessage == null,
+            onRetry: onLoadMore,
+          );
+        }
+        if (index == rowCount - 1 &&
+            state.nextSince != null &&
+            !state.isLoadingMore &&
+            state.moreError == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => onLoadMore());
+        }
         return Row(
           key: ValueKey('user-row-$index'),
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,5 +150,48 @@ final class _UserList extends StatelessWidget {
     }
 
     return list;
+  }
+}
+
+final class _MoreFooter extends StatelessWidget {
+  const new({
+    required this.isLoading,
+    required this.message,
+    required this.retryEnabled,
+    required this.onRetry,
+  });
+
+  final bool isLoading;
+  final String message;
+  final bool retryEnabled;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoading) {
+      return Semantics(
+        label: context.l10n.commonLoading,
+        child: const SizedBox(
+          height: AppSizes.tapTarget,
+          child: Center(
+            child: ExcludeSemantics(child: CircularProgressIndicator()),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      child: Column(
+        children: [
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: AppSpacing.md),
+          FilledButton(
+            onPressed: retryEnabled ? onRetry : null,
+            child: Text(context.l10n.commonTryAgain),
+          ),
+        ],
+      ),
+    );
   }
 }

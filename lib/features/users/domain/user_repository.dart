@@ -1,5 +1,5 @@
-import 'package:github_client_flutter/features/users/domain/user.dart';
+import 'package:github_client_flutter/features/users/domain/user_page.dart';
 
 abstract interface class UserRepository {
-  Future<List<User>> getUsers();
+  Future<UserPage> getUsers({required int? since});
 }
