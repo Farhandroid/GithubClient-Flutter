@@ -8,9 +8,11 @@ import 'package:github_client_flutter/app/theme/app_spacing.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
 import 'package:github_client_flutter/core/widgets/rate_limit_recovery.dart';
+import 'package:github_client_flutter/core/widgets/shimmer.dart';
 import 'package:github_client_flutter/core/widgets/state_message.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_notifier.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_state.dart';
+import 'package:github_client_flutter/features/users/presentation/widgets/user_list_skeleton.dart';
 import 'package:github_client_flutter/features/users/presentation/widgets/user_list_tile.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,7 +72,7 @@ class UserListScreen extends ConsumerWidget {
               },
             );
           },
-          loading: () => const StateMessage.loading(),
+          loading: () => const UserListSkeleton(),
         ),
       ),
     );
@@ -138,6 +140,7 @@ final class _UserListState extends State<_UserList> {
               builder: (context, minutes, canRetry) {
                 return _MoreFooter(
                   isLoading: false,
+                  columns: columns,
                   message: canRetry
                       ? context.l10n.stateRateLimitReady
                       : context.l10n.stateRateLimitMessage(minutes),
@@ -149,6 +152,7 @@ final class _UserListState extends State<_UserList> {
           }
           return _MoreFooter(
             isLoading: state.isLoadingMore,
+            columns: columns,
             message: context.l10n.userListLoadError,
             retryEnabled: true,
             onRetry: widget.onLoadMore,
@@ -216,12 +220,14 @@ final class _UserListState extends State<_UserList> {
 final class _MoreFooter extends StatelessWidget {
   const new({
     required this.isLoading,
+    required this.columns,
     required this.message,
     required this.retryEnabled,
     required this.onRetry,
   });
 
   final bool isLoading;
+  final int columns;
   final String message;
   final bool retryEnabled;
   final VoidCallback onRetry;
@@ -231,11 +237,8 @@ final class _MoreFooter extends StatelessWidget {
     if (isLoading) {
       return Semantics(
         label: context.l10n.commonLoading,
-        child: const SizedBox(
-          height: AppSizes.tapTarget,
-          child: Center(
-            child: ExcludeSemantics(child: CircularProgressIndicator()),
-          ),
+        child: ExcludeSemantics(
+          child: Shimmer(child: UserListSkeletonRow(columns: columns)),
         ),
       );
     }

@@ -1,10 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/app/theme/app_theme.dart';
 import 'package:github_client_flutter/core/clock.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
 import 'package:github_client_flutter/core/widgets/rate_limit_recovery.dart';
+import 'package:github_client_flutter/core/widgets/shimmer.dart';
+import 'package:github_client_flutter/core/widgets/skeleton.dart';
 import 'package:github_client_flutter/features/users/data/user_repository_provider.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
 import 'package:github_client_flutter/features/users/domain/user_page.dart';
@@ -594,4 +598,112 @@ void main() {
       verify(() => repository.getUsers(since: any(named: 'since'))).called(2);
     },
   );
+
+  testWidgets('the loading skeleton fits every size in both themes', (
+    tester,
+  ) async {
+    final pending = Completer<UserPage>();
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) => pending.future);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const sizes = [
+      Size(360, 640),
+      Size(412, 915),
+      Size(915, 412),
+      Size(1280, 800),
+    ];
+
+    for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+      for (final size in sizes) {
+        await pumpScreen(tester, themeMode: themeMode, size: size);
+        final columns = size.width >= 840 ? 2 : 1;
+        expect(find.byType(SkeletonCircle), findsNWidgets(6 * columns));
+        expect(find.byType(Shimmer), findsOneWidget);
+        expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+        final context = tester.element(find.byType(SkeletonCircle).first);
+        final expected = Theme.of(context).colorScheme.surfaceContainerHigh;
+        final decoration =
+            tester
+                    .widget<DecoratedBox>(
+                      find
+                          .descendant(
+                            of: find.byType(SkeletonCircle).first,
+                            matching: find.byType(DecoratedBox),
+                          )
+                          .first,
+                    )
+                    .decoration
+                as BoxDecoration;
+        expect(decoration.color, expected);
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
+  testWidgets('the loading skeleton is still when motion is reduced', (
+    tester,
+  ) async {
+    final pending = Completer<UserPage>();
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) => pending.future);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: overrides(),
+        child: MaterialApp(
+          darkTheme: AppTheme.dark(),
+          home: Builder(
+            builder: (context) {
+              return MediaQuery(
+                data: MediaQuery.of(context).copyWith(disableAnimations: true),
+                child: const UserListScreen(),
+              );
+            },
+          ),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light(),
+        ),
+      ),
+    );
+
+    expect(tester.binding.transientCallbackCount, 0);
+    expect(find.byType(ShaderMask), findsNothing);
+    expect(find.byType(SkeletonCircle), findsNWidgets(6));
+    expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows one skeleton row while loading another page', (
+    tester,
+  ) async {
+    final more = Completer<UserPage>();
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((invocation) {
+          final since = invocation.namedArguments[#since] as int?;
+          if (since == null) {
+            return Future.value(const UserPage(users: users, nextSince: 2));
+          }
+          return more.future;
+        });
+
+    await pumpScreen(tester, size: const Size(360, 640));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(SkeletonCircle), findsOneWidget);
+    expect(find.byType(Shimmer), findsOneWidget);
+    expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+
+    await pumpScreen(tester, size: const Size(1280, 800));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(SkeletonCircle), findsNWidgets(2));
+    expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
