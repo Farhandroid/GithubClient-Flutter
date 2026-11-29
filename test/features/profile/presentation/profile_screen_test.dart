@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/core/clock.dart';
+import 'package:github_client_flutter/core/network/api_failure.dart';
 import 'package:github_client_flutter/features/profile/data/profile_repository_provider.dart';
 import 'package:github_client_flutter/features/profile/domain/profile_repository.dart';
 import 'package:github_client_flutter/features/profile/domain/repository.dart';
@@ -138,7 +140,7 @@ void main() {
     when(() => repository.getProfile(any())).thenAnswer((_) async {
       attempt += 1;
       if (attempt == 1) {
-        throw Exception('offline');
+        throw const NetworkFailure();
       }
       return profile;
     });
@@ -155,6 +157,29 @@ void main() {
 
     expect(find.text('god'), findsOneWidget);
     expect(find.text(l10n.profileLoadError), findsNothing);
+  });
+
+  testWidgets('shows a rate limit and disables retry', (tester) async {
+    when(() => repository.getProfile(any())).thenAnswer((_) async {
+      throw RateLimitedFailure(DateTime.utc(2026, 6, 15, 13));
+    });
+    when(() => repository.getRepositories(any()))
+        .thenAnswer((_) async => repositories);
+
+    await tester.pumpApp(
+      const ProfileScreen(login: 'mojombo'),
+      overrides: [
+        ...overrides(),
+        clockProvider.overrideWithValue(DateTime.utc(2026, 6, 15, 12)),
+      ],
+    );
+    await tester.pump();
+
+    expect(find.text(l10n.stateRateLimitMessage(60)), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
   });
 
   testWidgets('puts the header beside the repos on a wide window', (

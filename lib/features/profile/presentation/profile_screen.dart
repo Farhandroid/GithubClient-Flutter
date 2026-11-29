@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:github_client_flutter/app/theme/app_breakpoints.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
+import 'package:github_client_flutter/core/clock.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
+import 'package:github_client_flutter/core/format/minutes_until_reset.dart';
+import 'package:github_client_flutter/core/network/api_failure.dart';
 import 'package:github_client_flutter/core/widgets/state_message.dart';
 import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/features/profile/domain/user_profile.dart';
@@ -33,12 +36,25 @@ class ProfileScreen extends ConsumerWidget {
             profile: value.profile,
             repositories: value.repositories,
           ),
-          error: (_, _) => StateMessage.error(
-            message: context.l10n.profileLoadError,
-            onRetry: () {
-              unawaited(ref.read(userProfileProvider(login).notifier).retry());
-            },
-          ),
+          error: (error, _) {
+            if (error is RateLimitedFailure) {
+              final minutes = minutesUntilReset(
+                error.resetAt,
+                ref.watch(clockProvider),
+              );
+              return StateMessage.rateLimit(
+                message: context.l10n.stateRateLimitMessage(minutes),
+              );
+            }
+            return StateMessage.error(
+              message: context.l10n.profileLoadError,
+              onRetry: () {
+                unawaited(
+                  ref.read(userProfileProvider(login).notifier).retry(),
+                );
+              },
+            );
+          },
           loading: () => const StateMessage.loading(),
         ),
       ),
