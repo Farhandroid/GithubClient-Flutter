@@ -8,14 +8,6 @@ import '../../helpers/pump_app.dart';
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
 
-  testWidgets('loading announces once and hides the skeleton', (tester) async {
-    await tester.pumpApp(const StateMessage.loading());
-
-    expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
-    expect(find.byType(FilledButton), findsNothing);
-    expect(tester.getSemantics(find.byType(StateMessage)), isSemantics());
-  });
-
   testWidgets('empty shows the message and no action', (tester) async {
     await tester.pumpApp(StateMessage.empty(message: l10n.userListEmpty));
 

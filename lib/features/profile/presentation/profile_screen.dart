@@ -13,6 +13,7 @@ import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/features/profile/domain/user_profile.dart';
 import 'package:github_client_flutter/features/profile/presentation/user_profile_notifier.dart';
 import 'package:github_client_flutter/features/profile/presentation/widgets/profile_header.dart';
+import 'package:github_client_flutter/features/profile/presentation/widgets/profile_skeleton.dart';
 import 'package:github_client_flutter/features/profile/presentation/widgets/repo_card.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -73,7 +74,7 @@ class ProfileScreen extends ConsumerWidget {
               },
             );
           },
-          loading: () => const StateMessage.loading(),
+          loading: () => const ProfileSkeleton(),
         ),
       ),
     );
