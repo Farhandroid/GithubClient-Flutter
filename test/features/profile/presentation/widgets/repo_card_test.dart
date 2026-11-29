@@ -10,7 +10,7 @@ import '../../../../helpers/pump_app.dart';
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
   final now = DateTime(2026, 6, 15, 12);
-  final overrides = [clockProvider.overrideWithValue(now)];
+  final overrides = [clockProvider.overrideWithValue(() => now)];
   final repository = Repository(
     id: 1,
     name: 'god',

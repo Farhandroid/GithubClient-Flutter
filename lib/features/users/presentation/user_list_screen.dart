@@ -4,10 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:github_client_flutter/app/theme/app_breakpoints.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
-import 'package:github_client_flutter/core/clock.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
-import 'package:github_client_flutter/core/format/minutes_until_reset.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
+import 'package:github_client_flutter/core/widgets/rate_limit_recovery.dart';
 import 'package:github_client_flutter/core/widgets/state_message.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_notifier.dart';
@@ -37,12 +36,20 @@ class UserListScreen extends ConsumerWidget {
               : _UserList(users: list),
           error: (error, _) {
             if (error is RateLimitedFailure) {
-              final minutes = minutesUntilReset(
-                error.resetAt,
-                ref.watch(clockProvider),
-              );
-              return StateMessage.rateLimit(
-                message: context.l10n.stateRateLimitMessage(minutes),
+              return RateLimitRecovery(
+                resetAt: error.resetAt,
+                builder: (context, minutes, canRetry) {
+                  return StateMessage.rateLimit(
+                    message: context.l10n.stateRateLimitMessage(minutes),
+                    onRetry: canRetry
+                        ? () {
+                            unawaited(
+                              ref.read(userListProvider.notifier).retry(),
+                            );
+                          }
+                        : null,
+                  );
+                },
               );
             }
             return StateMessage.error(
