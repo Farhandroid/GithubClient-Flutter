@@ -12,6 +12,8 @@
   "@userListTileSemantics": {"description": "Screen reader label for a user row.", "placeholders": {"login": {"type": "String"}}},
   "profileLoadError": "Couldn't load this profile. Try again.",
   "@profileLoadError": {"description": "Error message when a profile fails to load."},
+  "profileNotFound": "{login} wasn't found.",
+  "@profileNotFound": {"description": "Shown when GitHub has no user with this login.", "placeholders": {"login": {"type": "String"}}},
   "profileAvatarSemantics": "Avatar of {login}",
   "@profileAvatarSemantics": {"description": "Screen reader label for the profile avatar.", "placeholders": {"login": {"type": "String"}}},
   "profileRepositoriesHeader": "Repositories",

@@ -4,10 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:github_client_flutter/app/theme/app_breakpoints.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
-import 'package:github_client_flutter/core/clock.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
-import 'package:github_client_flutter/core/format/minutes_until_reset.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
+import 'package:github_client_flutter/core/widgets/rate_limit_recovery.dart';
 import 'package:github_client_flutter/core/widgets/state_message.dart';
 import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/features/profile/domain/user_profile.dart';
@@ -37,13 +36,28 @@ class ProfileScreen extends ConsumerWidget {
             repositories: value.repositories,
           ),
           error: (error, _) {
-            if (error is RateLimitedFailure) {
-              final minutes = minutesUntilReset(
-                error.resetAt,
-                ref.watch(clockProvider)(),
+            if (error is NotFoundFailure) {
+              return StateMessage.empty(
+                message: context.l10n.profileNotFound(login),
               );
-              return StateMessage.rateLimit(
-                message: context.l10n.stateRateLimitMessage(minutes),
+            }
+            if (error is RateLimitedFailure) {
+              return RateLimitRecovery(
+                resetAt: error.resetAt,
+                builder: (context, minutes, canRetry) {
+                  return StateMessage.rateLimit(
+                    message: context.l10n.stateRateLimitMessage(minutes),
+                    onRetry: canRetry
+                        ? () {
+                            unawaited(
+                              ref
+                                  .read(userProfileProvider(login).notifier)
+                                  .retry(),
+                            );
+                          }
+                        : null,
+                  );
+                },
               );
             }
             return StateMessage.error(
