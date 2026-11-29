@@ -206,7 +206,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 
 | Variant | Icon | Text | Action |
 | --- | --- | --- | --- |
-| loading | none: 6 skeleton rows, `surfaceContainerHigh`, radius `xs`; excluded from semantics | — | — |
+| loading | none; shimmer skeleton shaped like the screen's content (§8.1); excluded from semantics | — | — |
 | empty | `Icons.book_rounded`, `onSurfaceVariant` | `bodyLarge` | — |
 | error | `Icons.error_rounded`, `error` | `bodyLarge` | `FilledButton` "Try again" |
 | rateLimit | `Icons.schedule_rounded`, `error` | `bodyLarge`, includes minutes left | "Try again", disabled until reset |
@@ -215,6 +215,25 @@ Set these in `AppTheme` so widgets don't style themselves:
 - Centered column, max width 320, padding `xxl`. Icon 48 → `lg` → text → `xl` → button.
 - Error and offline text use `Semantics(liveRegion: true)`.
 - Each screen maps its `AsyncValue` to this widget, so all states look the same.
+
+### 8.1 Shimmer skeleton (loading)
+
+Every screen shows a shimmer skeleton while its first content loads. The skeleton has the same shapes and layout as the real content, so nothing jumps when the data arrives.
+
+- **Building blocks** (`lib/core/widgets/skeleton.dart`): `SkeletonBox` (radius `xs`) and `SkeletonCircle`. Every skeleton is built only from these. No screen draws its own bones.
+- **Shimmer** (`lib/core/widgets/shimmer.dart`): a highlight band sweeps left to right across the bones in a 1.5 s linear loop (`ShaderMask` + `LinearGradient`).
+- **Colors:** bones use `surfaceContainerHigh`; the highlight uses `surfaceContainerHighest`. Both come from the theme, so light and dark work without extra code. Never a hardcoded color.
+- **Performance:** one `AnimationController` per skeleton (not per bone), inside a `RepaintBoundary`, disposed with the widget.
+- **Reduce motion:** when `MediaQuery.disableAnimationsOf(context)` is true, the skeleton is shown without animation.
+- **Accessibility:** the skeleton is excluded from semantics; the screen announces `commonLoading` once.
+- **Where:**
+
+| Screen | Skeleton |
+| --- | --- |
+| User list | 6 rows: avatar circle (`avatarList`) + 2 lines; 2 columns on expanded |
+| User list, loading more | 1 skeleton row at the end of the list |
+| Profile | avatar circle (`avatarProfile`), name and @login lines, 3 chip shapes, 4 RepoCard-shaped blocks; expanded: header left (1/3), cards right |
+| Repo detail (first load only) | title line, description line, 3 small chips, 8 text lines of varying width |
 
 ## 9. Voice, copy and localization
 
@@ -302,4 +321,5 @@ Material icons, `_rounded` variants only (`Icons.star_rounded`, not `Icons.star`
 - **ARB test:** every key in `app_en.arb` has an `@key` entry with a non-empty `description`.
 - **Widget tests for every screen and component:** pump in light and dark, in portrait and landscape, and at `TextScaler.linear(2.0)`. Assert no overflow (`tester.takeException()` is null) and run `meetsGuideline(androidTapTargetGuideline)`, `meetsGuideline(iOSTapTargetGuideline)`, `meetsGuideline(labeledTapTargetGuideline)` and `meetsGuideline(textContrastGuideline)`.
 - **Rotation test:** changing the test view size does not call the repository again.
+- **Shimmer:** the animation runs and is disposed with the widget, it is static when animations are disabled, and tests never use pumpAndSettle while a shimmer is visible.
 - **Golden tests (optional, ask first):** they catch visual regressions, but they are fragile across platforms and Flutter versions.
