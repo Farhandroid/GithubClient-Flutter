@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/app/theme/app_colors.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
@@ -119,4 +120,24 @@ void main() {
       AppSizes.backdropHeight,
     );
   });
+
+  for (final (name, mode, expected) in [
+    ('day', ThemeMode.light, SystemUiOverlayStyle.dark),
+    ('night', ThemeMode.dark, SystemUiOverlayStyle.light),
+  ]) {
+    testWidgets('$name keeps the status bar icons readable', (tester) async {
+      await tester.pumpApp(
+        const Scaffold(body: PageBackdrop(child: Text('content'))),
+        themeMode: mode,
+      );
+
+      final region = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+        find.descendant(
+          of: find.byType(PageBackdrop),
+          matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+        ),
+      );
+      expect(region.value, expected);
+    });
+  }
 }

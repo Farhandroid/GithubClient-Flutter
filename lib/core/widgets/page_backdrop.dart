@@ -1,10 +1,12 @@
+import 'package:flutter/services.dart';
 import 'package:github_client_flutter/app/theme/app_colors.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The page background behind [child]. Day: a teal wash that fades into
 /// the surface. Night: a soft mint glow placed at [glowAlignment].
-/// Both are plain gradients, so nothing is blurred at runtime.
+/// Both are plain gradients, so nothing is blurred at runtime. Screens that
+/// use it have no app bar, so it also keeps the status bar icons readable.
 final class PageBackdrop extends StatelessWidget {
   const new({
     required this.child,
@@ -21,23 +23,26 @@ final class PageBackdrop extends StatelessWidget {
     final tint = theme.extension<AppColors>()!.backdropTint;
     final isDay = theme.brightness == Brightness.light;
 
-    return Stack(
-      children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 0,
-          height: AppSizes.backdropHeight,
-          child: IgnorePointer(
-            child: ExcludeSemantics(
-              child: isDay
-                  ? _Wash(tint: tint, surface: theme.colorScheme.surface)
-                  : _Glow(tint: tint, alignment: glowAlignment),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDay ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: AppSizes.backdropHeight,
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: isDay
+                    ? _Wash(tint: tint, surface: theme.colorScheme.surface)
+                    : _Glow(tint: tint, alignment: glowAlignment),
+              ),
             ),
           ),
-        ),
-        Positioned.fill(child: child),
-      ],
+          Positioned.fill(child: child),
+        ],
+      ),
     );
   }
 }
