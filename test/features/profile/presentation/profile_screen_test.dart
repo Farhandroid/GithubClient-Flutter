@@ -11,6 +11,7 @@ import 'package:github_client_flutter/core/widgets/rate_limit_recovery.dart';
 import 'package:github_client_flutter/core/widgets/shimmer.dart';
 import 'package:github_client_flutter/core/widgets/skeleton.dart';
 import 'package:github_client_flutter/features/profile/data/profile_repository_provider.dart';
+import 'package:github_client_flutter/features/profile/domain/profile_details.dart';
 import 'package:github_client_flutter/features/profile/domain/profile_repository.dart';
 import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/features/profile/domain/user_profile.dart';
@@ -98,16 +99,15 @@ void main() {
   }
 
   void stubSuccess() {
-    when(() => repository.getProfile(any())).thenAnswer((_) async => profile);
-    when(() => repository.getRepositories(any()))
-        .thenAnswer((_) async => repositories);
+    when(() => repository.getProfileDetails(any())).thenAnswer(
+      (_) async => ProfileDetails(profile: profile, repositories: repositories),
+    );
   }
 
   testWidgets('shows a loading skeleton first', (tester) async {
-    final pending = Completer<UserProfile>();
-    when(() => repository.getProfile(any())).thenAnswer((_) => pending.future);
-    when(() => repository.getRepositories(any()))
-        .thenAnswer((_) async => repositories);
+    final pending = Completer<ProfileDetails>();
+    when(() => repository.getProfileDetails(any()))
+        .thenAnswer((_) => pending.future);
 
     await pumpScreen(tester);
 
@@ -128,9 +128,9 @@ void main() {
   });
 
   testWidgets('shows the empty repository state', (tester) async {
-    when(() => repository.getProfile(any())).thenAnswer((_) async => profile);
-    when(() => repository.getRepositories(any()))
-        .thenAnswer((_) async => const []);
+    when(() => repository.getProfileDetails(any())).thenAnswer(
+      (_) async => const ProfileDetails(profile: profile, repositories: []),
+    );
 
     await pumpScreen(tester);
     await tester.pump();
@@ -141,15 +141,13 @@ void main() {
 
   testWidgets('retries after an error', (tester) async {
     var attempt = 0;
-    when(() => repository.getProfile(any())).thenAnswer((_) async {
+    when(() => repository.getProfileDetails(any())).thenAnswer((_) async {
       attempt += 1;
       if (attempt == 1) {
         throw const NetworkFailure();
       }
-      return profile;
+      return ProfileDetails(profile: profile, repositories: repositories);
     });
-    when(() => repository.getRepositories(any()))
-        .thenAnswer((_) async => repositories);
 
     await pumpScreen(tester);
     await tester.pump();
@@ -164,11 +162,9 @@ void main() {
   });
 
   testWidgets('shows a not-found message without retry', (tester) async {
-    when(() => repository.getProfile(any())).thenAnswer((_) async {
+    when(() => repository.getProfileDetails(any())).thenAnswer((_) async {
       throw const NotFoundFailure();
     });
-    when(() => repository.getRepositories(any()))
-        .thenAnswer((_) async => repositories);
 
     await pumpScreen(tester);
     await tester.pump();
@@ -183,15 +179,13 @@ void main() {
   ) async {
     var now = DateTime.utc(2026, 6, 15, 12);
     var attempt = 0;
-    when(() => repository.getProfile(any())).thenAnswer((_) async {
+    when(() => repository.getProfileDetails(any())).thenAnswer((_) async {
       attempt += 1;
       if (attempt == 1) {
         throw RateLimitedFailure(now.add(const Duration(minutes: 2)));
       }
-      return profile;
+      return ProfileDetails(profile: profile, repositories: repositories);
     });
-    when(() => repository.getRepositories(any()))
-        .thenAnswer((_) async => repositories);
 
     await tester.pumpApp(
       const ProfileScreen(login: 'mojombo'),
@@ -233,11 +227,9 @@ void main() {
     tester,
   ) async {
     final now = DateTime.utc(2026, 6, 15, 12);
-    when(() => repository.getProfile(any())).thenAnswer((_) async {
+    when(() => repository.getProfileDetails(any())).thenAnswer((_) async {
       throw RateLimitedFailure(now.add(const Duration(minutes: 5)));
     });
-    when(() => repository.getRepositories(any()))
-        .thenAnswer((_) async => repositories);
 
     await tester.pumpApp(
       const ProfileScreen(login: 'mojombo'),
@@ -263,7 +255,7 @@ void main() {
     expect(find.byType(RateLimitRecovery), findsNothing);
     await tester.pump(const Duration(minutes: 3));
 
-    verify(() => repository.getProfile(any())).called(1);
+    verify(() => repository.getProfileDetails(any())).called(1);
     expect(find.text('god'), findsOneWidget);
   });
 
@@ -353,21 +345,23 @@ void main() {
   testWidgets('resizing does not fetch again and keeps the scroll offset', (
     tester,
   ) async {
-    stubSuccess();
-    when(() => repository.getRepositories(any())).thenAnswer((_) async {
-      return [
-        for (var index = 0; index < 30; index++)
-          Repository(
-            id: index,
-            name: 'repo-$index',
-            description: 'Description $index',
-            language: 'Dart',
-            stars: index,
-            updatedAt: DateTime.utc(2025, 1, index + 1),
-            isFork: false,
-            htmlUrl: 'https://github.com/mojombo/repo-$index',
-          ),
-      ];
+    when(() => repository.getProfileDetails(any())).thenAnswer((_) async {
+      return ProfileDetails(
+        profile: profile,
+        repositories: [
+          for (var index = 0; index < 30; index++)
+            Repository(
+              id: index,
+              name: 'repo-$index',
+              description: 'Description $index',
+              language: 'Dart',
+              stars: index,
+              updatedAt: DateTime.utc(2025, 1, index + 1),
+              isFork: false,
+              htmlUrl: 'https://github.com/mojombo/repo-$index',
+            ),
+        ],
+      );
     });
     tester.view
       ..physicalSize = const Size(360, 640)
@@ -395,8 +389,7 @@ void main() {
         .pixels;
     expect(before, greaterThan(0));
     expect(after, before);
-    verify(() => repository.getProfile(any())).called(1);
-    verify(() => repository.getRepositories(any())).called(1);
+    verify(() => repository.getProfileDetails(any())).called(1);
     expect(tester.takeException(), isNull);
   });
 
@@ -417,10 +410,9 @@ void main() {
   });
 
   void stubPending() {
-    final pending = Completer<UserProfile>();
-    when(() => repository.getProfile(any())).thenAnswer((_) => pending.future);
-    when(() => repository.getRepositories(any()))
-        .thenAnswer((_) async => repositories);
+    final pending = Completer<ProfileDetails>();
+    when(() => repository.getProfileDetails(any()))
+        .thenAnswer((_) => pending.future);
   }
 
   testWidgets('the profile skeleton matches each window size', (tester) async {

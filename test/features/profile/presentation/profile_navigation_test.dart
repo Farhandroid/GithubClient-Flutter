@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/app/app.dart';
 import 'package:github_client_flutter/features/profile/data/profile_repository_provider.dart';
+import 'package:github_client_flutter/features/profile/domain/profile_details.dart';
 import 'package:github_client_flutter/features/profile/domain/profile_repository.dart';
 import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/features/profile/domain/user_profile.dart';
@@ -47,30 +48,30 @@ void main() {
         nextSince: null,
       ),
     );
-    when(() => profiles.getProfile(any())).thenAnswer(
-      (_) async => const UserProfile(
-        login: 'mojombo',
-        name: 'Tom Preston-Werner',
-        avatarUrl: 'https://example.com/1',
-        bio: null,
-        followers: 1,
-        following: 1,
-        publicRepos: 1,
-      ),
-    );
-    when(() => profiles.getRepositories(any())).thenAnswer(
-      (_) async => [
-        Repository(
-          id: 1,
-          name: 'god',
-          description: null,
-          language: 'Ruby',
-          stars: 2,
-          updatedAt: DateTime.utc(2025, 3, 2),
-          isFork: false,
-          htmlUrl: 'https://github.com/mojombo/god',
+    when(() => profiles.getProfileDetails(any())).thenAnswer(
+      (_) async => ProfileDetails(
+        profile: const UserProfile(
+          login: 'mojombo',
+          name: 'Tom Preston-Werner',
+          avatarUrl: 'https://example.com/1',
+          bio: null,
+          followers: 1,
+          following: 1,
+          publicRepos: 1,
         ),
-      ],
+        repositories: [
+          Repository(
+            id: 1,
+            name: 'god',
+            description: null,
+            language: 'Ruby',
+            stars: 2,
+            updatedAt: DateTime.utc(2025, 3, 2),
+            isFork: false,
+            htmlUrl: 'https://github.com/mojombo/god',
+          ),
+        ],
+      ),
     );
 
     await tester.pumpWidget(
@@ -113,30 +114,30 @@ void main() {
         nextSince: null,
       ),
     );
-    when(() => profiles.getProfile(any())).thenAnswer(
-      (_) async => const UserProfile(
-        login: 'mojombo',
-        name: 'Tom Preston-Werner',
-        avatarUrl: 'https://example.com/1',
-        bio: null,
-        followers: 1,
-        following: 1,
-        publicRepos: 1,
-      ),
-    );
-    when(() => profiles.getRepositories(any())).thenAnswer(
-      (_) async => [
-        Repository(
-          id: 1,
-          name: 'god',
-          description: null,
-          language: 'Ruby',
-          stars: 2,
-          updatedAt: DateTime.utc(2025, 3, 2),
-          isFork: false,
-          htmlUrl: 'https://evil.example/not-used',
+    when(() => profiles.getProfileDetails(any())).thenAnswer(
+      (_) async => ProfileDetails(
+        profile: const UserProfile(
+          login: 'mojombo',
+          name: 'Tom Preston-Werner',
+          avatarUrl: 'https://example.com/1',
+          bio: null,
+          followers: 1,
+          following: 1,
+          publicRepos: 1,
         ),
-      ],
+        repositories: [
+          Repository(
+            id: 1,
+            name: 'god',
+            description: null,
+            language: 'Ruby',
+            stars: 2,
+            updatedAt: DateTime.utc(2025, 3, 2),
+            isFork: false,
+            htmlUrl: 'https://evil.example/not-used',
+          ),
+        ],
+      ),
     );
     tester.view
       ..physicalSize = const Size(1280, 800)

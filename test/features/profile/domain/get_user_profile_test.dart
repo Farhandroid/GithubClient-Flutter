@@ -1,7 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/features/profile/domain/get_user_profile.dart';
+import 'package:github_client_flutter/features/profile/domain/profile_details.dart';
 import 'package:github_client_flutter/features/profile/domain/profile_repository.dart';
 import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/features/profile/domain/user_profile.dart';
@@ -57,20 +56,6 @@ void main() {
     expect(fork.htmlUrl, 'https://github.com/mojombo/github-flavored-markdown');
   });
 
-  test('starts both loads before either finishes', () async {
-    final repository = _GatedProfileRepository();
-    final pending = GetUserProfile(repository).call('mojombo');
-
-    expect(repository.profileStarted, isTrue);
-    expect(repository.repositoriesStarted, isTrue);
-
-    repository.profile.complete(profile);
-    repository.repositories.complete([fork, older, newer]);
-    final details = await pending;
-
-    expect(details.repositories.map((repo) => repo.name), ['god', 'grit']);
-  });
-
   test('drops forks and sorts by newest update', () async {
     final details = await GetUserProfile(
       _FixedProfileRepository([fork, older, newer]),
@@ -81,46 +66,24 @@ void main() {
   });
 }
 
-final class _GatedProfileRepository implements ProfileRepository {
-  final Completer<UserProfile> profile = Completer<UserProfile>();
-  final Completer<List<Repository>> repositories =
-      Completer<List<Repository>>();
-  bool profileStarted = false;
-  bool repositoriesStarted = false;
-
-  @override
-  Future<UserProfile> getProfile(String login) {
-    profileStarted = true;
-    return profile.future;
-  }
-
-  @override
-  Future<List<Repository>> getRepositories(String login) {
-    repositoriesStarted = true;
-    return repositories.future;
-  }
-}
-
 final class _FixedProfileRepository implements ProfileRepository {
   new(this.repositories);
 
   final List<Repository> repositories;
 
   @override
-  Future<UserProfile> getProfile(String login) async {
-    return const UserProfile(
-      login: 'mojombo',
-      name: 'Tom Preston-Werner',
-      avatarUrl: 'https://avatars.githubusercontent.com/u/1?v=4',
-      bio: 'GitHub cofounder.',
-      followers: 24000,
-      following: 11,
-      publicRepos: 62,
+  Future<ProfileDetails> getProfileDetails(String login) async {
+    return ProfileDetails(
+      profile: const UserProfile(
+        login: 'mojombo',
+        name: 'Tom Preston-Werner',
+        avatarUrl: 'https://avatars.githubusercontent.com/u/1?v=4',
+        bio: 'GitHub cofounder.',
+        followers: 24000,
+        following: 11,
+        publicRepos: 62,
+      ),
+      repositories: repositories,
     );
-  }
-
-  @override
-  Future<List<Repository>> getRepositories(String login) async {
-    return repositories;
   }
 }

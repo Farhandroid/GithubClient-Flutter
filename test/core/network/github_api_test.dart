@@ -63,6 +63,28 @@ void main() {
     expect(dio.options.baseUrl, 'https://api.github.com');
     expect(dio.options.connectTimeout, const Duration(seconds: 10));
     expect(dio.options.receiveTimeout, const Duration(seconds: 20));
+
+    const bff = ApiConfig(
+      baseUrl: 'https://bff.example.com',
+      apiVersion: '2026-03-10',
+      connectTimeout: Duration(seconds: 10),
+      receiveTimeout: Duration(seconds: 20),
+      usesBff: true,
+    );
+    final bffAdapter = FakeHttpClientAdapter(
+      (options) async => jsonBody('{}', 200),
+    );
+    final bffDio = createGithubDio(bff, enableLogging: false)
+      ..httpClientAdapter = bffAdapter;
+    await bffDio.get<dynamic>(
+      '/users',
+      options: Options(headers: {'Authorization': 'Bearer secret'}),
+    );
+    expect(
+      bffAdapter.requests.single.headers.containsKey('Authorization'),
+      isFalse,
+    );
+    expect(bffDio.options.baseUrl, 'https://bff.example.com');
   });
 
   test('refuses a base URL that is not HTTPS', () {
@@ -96,6 +118,15 @@ void main() {
         throw DioException(requestOptions: options, type: type);
       });
       expect(apiWith(adapter).get('/users'), throwsA(isA<NetworkFailure>()));
+    }
+  });
+
+  test('maps 400 and 502 to unknown', () {
+    for (final status in [400, 502]) {
+      final adapter = FakeHttpClientAdapter(
+        (options) async => jsonBody('{"error":"upstream_failure"}', status),
+      );
+      expect(apiWith(adapter).get('/users'), throwsA(isA<UnknownFailure>()));
     }
   });
 
