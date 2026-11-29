@@ -384,7 +384,7 @@ describe('token handling', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it('hides an unexpected failure and still logs only the route', async () => {
+  it('logs internal_error and never the thrown text', async () => {
     const logs: string[] = [];
     const outcome = await handleRequest(get('/users'), {
       ...fakeDependencies(),
@@ -401,6 +401,7 @@ describe('token handling', () => {
 
     expect(outcome.status).toBe(502);
     expect(logs.join('')).toContain('"route":"unknown"');
+    expect(logs.join('')).toContain('"reason":"internal_error"');
     expect(logs.join('')).not.toContain(token);
   });
 });

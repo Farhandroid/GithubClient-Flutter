@@ -1,0 +1,15 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "github-client-bff"
+resolve_s3 = true
+s3_prefix = "github-client-bff"
+region = "ap-northeast-1"
+profile = "github-client"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "GithubTokenParameterName=\"/github-client/github-token\""
+image_repositories = []
+
+[default.global.parameters]
+region = "ap-northeast-1"

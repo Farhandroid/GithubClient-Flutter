@@ -14,7 +14,12 @@ export type RateLimitHeaders = {
 export type GithubFailure =
   | { kind: 'not_found' }
   | { kind: 'rate_limited'; headers: RateLimitHeaders }
-  | { kind: 'failed' };
+  | { kind: 'unauthorized' }
+  | { kind: 'timeout' }
+  | { kind: 'network' }
+  | { kind: 'redirect' }
+  | { kind: 'bad_body' }
+  | { kind: 'status'; status: number };
 
 export type GithubResult<T> = { kind: 'ok'; body: T } | GithubFailure;
 
@@ -46,14 +51,17 @@ export async function getCached<T>(options: {
       redirect: 'manual',
       signal: AbortSignal.timeout(options.timeoutMs ?? githubTimeoutMs),
     });
-  } catch {
-    return { kind: 'failed' };
+  } catch (error) {
+    if (isTimeout(error)) {
+      return { kind: 'timeout' };
+    }
+    return { kind: 'network' };
   }
 
   if (response.status === 304) {
     await discardBody(response);
     if (cached === undefined) {
-      return { kind: 'failed' };
+      return { kind: 'status', status: response.status };
     }
     // The cache stores only values this parser already accepted.
     return { kind: 'ok', body: cached.body as T };
@@ -61,12 +69,17 @@ export async function getCached<T>(options: {
 
   if (isRedirect(response.status)) {
     await discardBody(response);
-    return { kind: 'failed' };
+    return { kind: 'redirect' };
   }
 
   if (response.status === 404) {
     await discardBody(response);
     return { kind: 'not_found' };
+  }
+
+  if (response.status === 401) {
+    await discardBody(response);
+    return { kind: 'unauthorized' };
   }
 
   if (isRateLimited(response.status, response.headers)) {
@@ -77,19 +90,19 @@ export async function getCached<T>(options: {
 
   if (response.status !== 200) {
     await discardBody(response);
-    return { kind: 'failed' };
+    return { kind: 'status', status: response.status };
   }
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(await response.text()) as unknown;
   } catch {
-    return { kind: 'failed' };
+    return { kind: 'bad_body' };
   }
 
   const body = options.parse(parsed, response.headers.get('link'));
   if (body === null) {
-    return { kind: 'failed' };
+    return { kind: 'bad_body' };
   }
 
   const etag = response.headers.get('etag');
@@ -141,6 +154,13 @@ function headerOrUndefined(
   name: string,
 ): string | undefined {
   return headers.get(name) ?? undefined;
+}
+
+function isTimeout(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null || !('name' in error)) {
+    return false;
+  }
+  return error.name === 'TimeoutError' || error.name === 'AbortError';
 }
 
 function isRedirect(status: number): boolean {

@@ -51,6 +51,7 @@ export async function handleRequest(
     outcome = {
       route: 'unknown',
       status: 502,
+      reason: 'internal_error',
       response: jsonResponse(502, { error: 'upstream_failure' }),
     };
   }
@@ -60,6 +61,10 @@ export async function handleRequest(
     status: outcome.status,
     durationMs: dependencies.now() - started,
     ...(outcome.login === undefined ? {} : { login: outcome.login }),
+    ...(outcome.reason === undefined ? {} : { reason: outcome.reason }),
+    ...(outcome.githubStatus === undefined
+      ? {}
+      : { githubStatus: outcome.githubStatus }),
   });
   return outcome;
 }

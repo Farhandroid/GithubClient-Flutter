@@ -14,7 +14,19 @@ describe('logEvent', () => {
     });
 
     logEvent({ route: 'users', status: 200, durationMs: 12 });
-    logEvent({ route: 'profile', status: 200, durationMs: 20, login: 'octocat' });
+    logEvent({
+      route: 'profile',
+      status: 200,
+      durationMs: 20,
+      login: 'octocat',
+    });
+    logEvent({
+      route: 'users',
+      status: 502,
+      durationMs: 1,
+      reason: 'github_network',
+      githubStatus: 0,
+    });
 
     expect(JSON.parse(lines[0] ?? '{}')).toEqual({
       route: 'users',
@@ -26,6 +38,12 @@ describe('logEvent', () => {
       status: 200,
       durationMs: 20,
       login: 'octocat',
+    });
+    expect(JSON.parse(lines[2] ?? '{}')).toEqual({
+      route: 'users',
+      status: 502,
+      durationMs: 1,
+      reason: 'github_network',
     });
   });
 });

@@ -33,6 +33,7 @@ function notFound(): RouteOutcome {
   return {
     route: 'unknown',
     status: 404,
+    reason: 'not_found',
     response: jsonResponse(404, { error: 'not_found' }),
   };
 }
