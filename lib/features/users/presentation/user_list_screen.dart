@@ -74,14 +74,44 @@ class UserListScreen extends ConsumerWidget {
   }
 }
 
-final class _UserList extends StatelessWidget {
+final class _UserList extends StatefulWidget {
   const new({required this.state, required this.onLoadMore});
 
   final UserListState state;
   final VoidCallback onLoadMore;
 
   @override
+  State<_UserList> createState() => _UserListState();
+}
+
+final class _UserListState extends State<_UserList> {
+  final _controller = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_loadIfNearEnd);
+    _scheduleCheck();
+  }
+
+  @override
+  void didUpdateWidget(_UserList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.state != widget.state) {
+      _scheduleCheck();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_loadIfNearEnd);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     final users = state.users;
     final window = WindowSizeClass.fromWidth(MediaQuery.sizeOf(context).width);
     final columns = window == WindowSizeClass.expanded ? 2 : 1;
@@ -93,6 +123,7 @@ final class _UserList extends StatelessWidget {
 
     final list = ListView.builder(
       key: const PageStorageKey<String>('user-list'),
+      controller: _controller,
       itemCount: rowCount + (showFooter ? 1 : 0),
       padding: EdgeInsets.all(padding),
       itemBuilder: (context, index) {
@@ -106,7 +137,7 @@ final class _UserList extends StatelessWidget {
                   isLoading: false,
                   message: context.l10n.stateRateLimitMessage(minutes),
                   retryEnabled: canRetry,
-                  onRetry: onLoadMore,
+                  onRetry: widget.onLoadMore,
                 );
               },
             );
@@ -115,14 +146,8 @@ final class _UserList extends StatelessWidget {
             isLoading: state.isLoadingMore,
             message: context.l10n.userListLoadError,
             retryEnabled: true,
-            onRetry: onLoadMore,
+            onRetry: widget.onLoadMore,
           );
-        }
-        if (index == rowCount - 1 &&
-            state.nextSince != null &&
-            !state.isLoadingMore &&
-            state.moreError == null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) => onLoadMore());
         }
         return Row(
           key: ValueKey('user-row-$index'),
@@ -157,6 +182,26 @@ final class _UserList extends StatelessWidget {
     }
 
     return list;
+  }
+
+  void _scheduleCheck() {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadIfNearEnd());
+  }
+
+  void _loadIfNearEnd() {
+    if (!mounted || !_controller.hasClients) {
+      return;
+    }
+    final current = widget.state;
+    if (current.nextSince == null ||
+        current.isLoadingMore ||
+        current.moreError != null) {
+      return;
+    }
+    final position = _controller.position;
+    if (position.extentAfter <= position.viewportDimension) {
+      widget.onLoadMore();
+    }
   }
 }
 

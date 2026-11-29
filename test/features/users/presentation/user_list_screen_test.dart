@@ -294,7 +294,9 @@ void main() {
     await expectLater(tester, meetsGuideline(textContrastGuideline));
   });
 
-  testWidgets('loads the next page when the end is visible', (tester) async {
+  testWidgets('loads another page when the list is shorter than the screen', (
+    tester,
+  ) async {
     when(() => repository.getUsers(since: any(named: 'since'))).thenAnswer((
       invocation,
     ) async {
@@ -317,6 +319,75 @@ void main() {
     expect(find.text('mojombo'), findsOneWidget);
     expect(find.text('next-user'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
+  testWidgets('does not load more while the end is more than a screen away', (
+    tester,
+  ) async {
+    final many = [
+      for (var index = 0; index < 40; index++)
+        User(
+          id: index,
+          login: 'user-$index',
+          avatarUrl: 'https://example.com/$index',
+        ),
+    ];
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async => UserPage(users: many, nextSince: 40));
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await pumpScreen(tester);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('user-0'), findsOneWidget);
+    expect(find.text('next-user'), findsNothing);
+    verify(() => repository.getUsers(since: any(named: 'since'))).called(1);
+  });
+
+  testWidgets('loads more when the scroll is within a screen of the end', (
+    tester,
+  ) async {
+    final many = [
+      for (var index = 0; index < 40; index++)
+        User(
+          id: index,
+          login: 'user-$index',
+          avatarUrl: 'https://example.com/$index',
+        ),
+    ];
+    when(() => repository.getUsers(since: any(named: 'since'))).thenAnswer((
+      invocation,
+    ) async {
+      final since = invocation.namedArguments[#since] as int?;
+      if (since == null) {
+        return UserPage(users: many, nextSince: 40);
+      }
+      return const UserPage(
+        users: [
+          User(id: 46, login: 'next-user', avatarUrl: 'https://example.com/46'),
+        ],
+        nextSince: null,
+      );
+    });
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await pumpScreen(tester);
+    await tester.pump();
+    verify(() => repository.getUsers(since: any(named: 'since'))).called(1);
+
+    await tester.scrollUntilVisible(find.text('user-39'), 500);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('next-user'), findsOneWidget);
+    verify(() => repository.getUsers(since: 40)).called(1);
   });
 
   testWidgets('stops when there is no next page', (tester) async {
