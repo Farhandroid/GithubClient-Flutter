@@ -149,6 +149,9 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
         onPageStarted: _onPageStarted,
         onPageFinished: _onPageFinished,
         onWebResourceError: _onWebResourceError,
+        // GitHub changes pages with the History API, which does not finish a
+        // page load, so the back state is also synced on every URL change.
+        onUrlChange: (_) => unawaited(_syncHistory()),
       ),
     );
     if (!mounted) {
