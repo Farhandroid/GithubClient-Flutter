@@ -40,7 +40,7 @@ class ProfileScreen extends ConsumerWidget {
             if (error is RateLimitedFailure) {
               final minutes = minutesUntilReset(
                 error.resetAt,
-                ref.watch(clockProvider),
+                ref.watch(clockProvider)(),
               );
               return StateMessage.rateLimit(
                 message: context.l10n.stateRateLimitMessage(minutes),

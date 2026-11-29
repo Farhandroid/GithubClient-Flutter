@@ -170,7 +170,7 @@ void main() {
       const ProfileScreen(login: 'mojombo'),
       overrides: [
         ...overrides(),
-        clockProvider.overrideWithValue(DateTime.utc(2026, 6, 15, 12)),
+        clockProvider.overrideWithValue(() => DateTime.utc(2026, 6, 15, 12)),
       ],
     );
     await tester.pump();
