@@ -8,16 +8,10 @@ import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _contentMaxWidth = 320.0;
-const _skeletonCount = 6;
 
-enum _Variant { loading, empty, error, rateLimit, offline }
+enum _Variant { empty, error, rateLimit, offline }
 
 final class StateMessage extends StatelessWidget {
-  const StateMessage.loading({super.key})
-    : _variant = _Variant.loading,
-      message = null,
-      onRetry = null;
-
   const StateMessage.empty({super.key, required this.message})
     : _variant = _Variant.empty,
       onRetry = null;
@@ -42,87 +36,9 @@ final class StateMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return switch (_variant) {
-      _Variant.loading => const _Loading(),
       _Variant.offline => _OfflineBanner(message: message!),
       _ => _Centered(variant: _variant, message: message!, onRetry: onRetry),
     };
-  }
-}
-
-final class _Loading extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.surfaceContainerHigh;
-
-    return Semantics(
-      label: context.l10n.commonLoading,
-      child: ExcludeSemantics(
-        child: ListView.builder(
-          itemCount: _skeletonCount,
-          itemBuilder: (context, index) => _SkeletonRow(color: color),
-        ),
-      ),
-    );
-  }
-}
-
-final class _SkeletonRow extends StatelessWidget {
-  const new({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      child: Row(
-        children: [
-          _Bone(color: color, size: AppSizes.avatarList, isCircle: true),
-          const SizedBox(width: AppSpacing.lg),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _Bone(color: color, height: AppSpacing.md),
-                const SizedBox(height: AppSpacing.sm),
-                _Bone(color: color, height: AppSpacing.sm),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-final class _Bone extends StatelessWidget {
-  const new({
-    required this.color,
-    this.size,
-    this.height,
-    this.isCircle = false,
-  });
-
-  final Color color;
-  final double? size;
-  final double? height;
-  final bool isCircle;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: isCircle ? null : BorderRadius.circular(AppRadius.xs),
-        color: color,
-        shape: isCircle ? BoxShape.circle : BoxShape.rectangle,
-      ),
-      child: SizedBox(height: size ?? height, width: size),
-    );
   }
 }
 
