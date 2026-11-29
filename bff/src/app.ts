@@ -51,7 +51,7 @@ export async function handleRequest(
     outcome = {
       route: 'unknown',
       status: 502,
-      reason: 'github_bad_body',
+      reason: 'internal_error',
       response: jsonResponse(502, { error: 'upstream_failure' }),
     };
   }

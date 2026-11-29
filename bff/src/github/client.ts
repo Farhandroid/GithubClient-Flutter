@@ -16,6 +16,7 @@ export type GithubFailure =
   | { kind: 'rate_limited'; headers: RateLimitHeaders }
   | { kind: 'unauthorized' }
   | { kind: 'timeout' }
+  | { kind: 'network' }
   | { kind: 'redirect' }
   | { kind: 'bad_body' }
   | { kind: 'status'; status: number };
@@ -54,7 +55,7 @@ export async function getCached<T>(options: {
     if (isTimeout(error)) {
       return { kind: 'timeout' };
     }
-    return { kind: 'status', status: 0 };
+    return { kind: 'network' };
   }
 
   if (response.status === 304) {

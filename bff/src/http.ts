@@ -42,8 +42,8 @@ export function invalidRequest(route: string): RouteOutcome {
 
 export function upstreamFailure(
   route: string,
-  login?: string,
-  reason: FailureReason = 'github_bad_body',
+  login: string | undefined,
+  reason: FailureReason,
   githubStatus?: number,
 ): RouteOutcome {
   return {
@@ -86,6 +86,8 @@ export function githubFailureOutcome(
       return upstreamFailure(route, login, 'github_unauthorized');
     case 'timeout':
       return upstreamFailure(route, login, 'github_timeout');
+    case 'network':
+      return upstreamFailure(route, login, 'github_network');
     case 'redirect':
       return upstreamFailure(route, login, 'github_redirect');
     case 'bad_body':

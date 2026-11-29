@@ -108,7 +108,7 @@ describe('failure reasons', () => {
         fetch: async () => {
           throw { code: token };
         },
-        reason: 'github_status',
+        reason: 'github_network',
       },
       {
         name: 'abort',
@@ -149,6 +149,34 @@ describe('failure reasons', () => {
       expect(line, example.name).not.toContain('Bearer');
       expect(line, example.name).not.toContain('evil.example');
     }
+  });
+
+  it('logs internal_error and never the thrown message', async () => {
+    const lines: string[] = [];
+    vi.spyOn(console, 'log').mockImplementation((line: unknown) => {
+      lines.push(String(line));
+    });
+    const thrown = `cache exploded ${token}`;
+
+    const outcome = await handleRequest(get('/users'), {
+      ...dependencies({}),
+      etagCache: {
+        get() {
+          throw new Error(thrown);
+        },
+        set() {
+          return undefined;
+        },
+      } as unknown as EtagCache,
+    });
+
+    const line = lines.join('\n');
+    const logged = JSON.parse(lines[0] ?? '{}') as { reason?: string };
+    expect(outcome.status).toBe(502);
+    expect(logged.reason).toBe('internal_error');
+    expect(line).toContain('"route":"unknown"');
+    expect(line).not.toContain(token);
+    expect(line).not.toContain('cache exploded');
   });
 });
 
