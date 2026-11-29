@@ -1,0 +1,133 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/core/config/api_config.dart';
+import 'package:github_client_flutter/core/network/api_failure.dart';
+import 'package:github_client_flutter/core/network/github_api.dart';
+import 'package:github_client_flutter/features/users/data/github_user_repository.dart';
+import 'package:github_client_flutter/features/users/data/user_repository_provider.dart';
+
+import '../../../helpers/fake_http_client_adapter.dart';
+
+void main() {
+  const resetSeconds = 1700000000;
+
+  GithubUserRepository repositoryFor(FakeHttpClientAdapter adapter) {
+    final dio = createGithubDio(githubApiConfig, enableLogging: false)
+      ..httpClientAdapter = adapter;
+    return GithubUserRepository(GithubApi(dio));
+  }
+
+  test('maps the first page and skips unusable objects', () async {
+    final adapter = FakeHttpClientAdapter(
+      (options) async => jsonBody('''
+[
+  {"id": 1, "login": "mojombo", "avatar_url": "https://example.com/1"},
+  {"id": "bad", "login": "nope", "avatar_url": "https://example.com/2"},
+  "not-an-object",
+  {"login": "missing", "avatar_url": "https://example.com/3"}
+]
+''', 200),
+    );
+
+    final users = await repositoryFor(adapter).getUsers();
+
+    expect(adapter.requests.single.path, '/users');
+    expect(adapter.requests.single.queryParameters, isEmpty);
+    expect(users, hasLength(1));
+    expect(users.single.login, 'mojombo');
+    expect(users.single.avatarUrl, 'https://example.com/1');
+  });
+
+  test('rejects a body that is not a user list', () async {
+    final adapter = FakeHttpClientAdapter(
+      (options) async => jsonBody('{"message":"nope"}', 200),
+    );
+
+    await expectLater(
+      repositoryFor(adapter).getUsers(),
+      throwsA(isA<UnknownFailure>()),
+    );
+  });
+
+  test('rejects a body that is not JSON', () async {
+    final adapter = FakeHttpClientAdapter(
+      (options) async => ResponseBody.fromString(
+        'not-json',
+        200,
+        headers: {
+          Headers.contentTypeHeader: ['application/json'],
+        },
+      ),
+    );
+
+    await expectLater(
+      repositoryFor(adapter).getUsers(),
+      throwsA(isA<UnknownFailure>()),
+    );
+  });
+
+  test('maps 404 to not found', () async {
+    final adapter = FakeHttpClientAdapter(
+      (options) async => jsonBody('{"message":"Not Found"}', 404),
+    );
+
+    await expectLater(
+      repositoryFor(adapter).getUsers(),
+      throwsA(isA<NotFoundFailure>()),
+    );
+  });
+
+  test('maps a spent rate limit', () async {
+    final adapter = FakeHttpClientAdapter(
+      (options) async => jsonBody(
+        '{"message":"rate limit"}',
+        403,
+        headers: {
+          'x-ratelimit-remaining': ['0'],
+          'x-ratelimit-reset': ['$resetSeconds'],
+        },
+      ),
+    );
+
+    await expectLater(
+      repositoryFor(adapter).getUsers(),
+      throwsA(
+        isA<RateLimitedFailure>().having(
+          (failure) => failure.resetAt,
+          'resetAt',
+          DateTime.fromMillisecondsSinceEpoch(resetSeconds * 1000, isUtc: true),
+        ),
+      ),
+    );
+  });
+
+  test('maps a connection error to a network failure', () async {
+    final adapter = FakeHttpClientAdapter((options) async {
+      throw DioException(
+        requestOptions: options,
+        type: DioExceptionType.connectionError,
+        error: Exception('offline'),
+      );
+    });
+
+    await expectLater(
+      repositoryFor(adapter).getUsers(),
+      throwsA(isA<NetworkFailure>()),
+    );
+  });
+
+  test('the provider builds the GitHub repository', () {
+    final dio = createGithubDio(githubApiConfig, enableLogging: false)
+      ..httpClientAdapter = FakeHttpClientAdapter(
+        (options) async => jsonBody('[]', 200),
+      );
+    final container = ProviderContainer(
+      overrides: [dioProvider.overrideWithValue(dio)],
+    );
+    addTearDown(container.dispose);
+    addTearDown(dio.close);
+
+    expect(container.read(userRepositoryProvider), isA<GithubUserRepository>());
+  });
+}

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/core/clock.dart';
+import 'package:github_client_flutter/core/network/api_failure.dart';
 import 'package:github_client_flutter/features/users/data/user_repository_provider.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
 import 'package:github_client_flutter/features/users/domain/user_repository.dart';
@@ -91,7 +93,7 @@ void main() {
     when(repository.getUsers).thenAnswer((_) async {
       attempt += 1;
       if (attempt == 1) {
-        throw Exception('offline');
+        throw const NetworkFailure();
       }
       return users;
     });
@@ -106,6 +108,27 @@ void main() {
 
     expect(find.text('mojombo'), findsOneWidget);
     expect(find.text(l10n.userListLoadError), findsNothing);
+  });
+
+  testWidgets('shows a rate limit and disables retry', (tester) async {
+    when(repository.getUsers).thenAnswer((_) async {
+      throw RateLimitedFailure(DateTime.utc(2026, 6, 15, 13));
+    });
+
+    await tester.pumpApp(
+      const UserListScreen(),
+      overrides: [
+        ...overrides(),
+        clockProvider.overrideWithValue(DateTime.utc(2026, 6, 15, 12)),
+      ],
+    );
+    await tester.pump();
+
+    expect(find.text(l10n.stateRateLimitMessage(60)), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
   });
 
   testWidgets('uses one column on phones and two on wide windows', (
