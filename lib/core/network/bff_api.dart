@@ -2,29 +2,25 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:github_client_flutter/core/config/api_config.dart';
 import 'package:github_client_flutter/core/network/api_error_mapper.dart';
-import 'package:github_client_flutter/core/network/github_headers_interceptor.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-part 'github_api.g.dart';
+part 'bff_api.g.dart';
 
-/// Builds the Dio client used for every GitHub request.
+/// Builds the Dio client used for every BFF request.
 ///
 /// [enableLogging] is true only in debug. Logs omit headers and bodies so a
-/// later token cannot land in the console.
-Dio createGithubDio(ApiConfig config, {required bool enableLogging}) {
-  final baseUrl = config.baseUrl;
-  if (!baseUrl.startsWith('https://')) {
-    throw StateError('The GitHub API base URL must use HTTPS.');
-  }
+/// token cannot land in the console.
+Dio createBffDio(ApiConfig config, {required bool enableLogging}) {
+  requireHttpsOrigin(config.baseUrl);
 
   final dio = Dio(
     BaseOptions(
-      baseUrl: baseUrl,
+      baseUrl: config.baseUrl,
       connectTimeout: config.connectTimeout,
       receiveTimeout: config.receiveTimeout,
     ),
   );
-  dio.interceptors.add(GithubHeadersInterceptor(config));
+  dio.interceptors.add(const _StripAuthorizationInterceptor());
   if (enableLogging) {
     dio.interceptors.add(
       LogInterceptor(requestHeader: false, responseHeader: false),
@@ -33,8 +29,19 @@ Dio createGithubDio(ApiConfig config, {required bool enableLogging}) {
   return dio;
 }
 
-/// One place that performs GitHub requests and maps their errors.
-class GithubApi {
+/// Drops `Authorization`. The app never sends a token; the BFF holds it.
+class _StripAuthorizationInterceptor extends Interceptor {
+  const new();
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    options.headers.remove('Authorization');
+    handler.next(options);
+  }
+}
+
+/// One place that performs BFF requests and maps their errors.
+class BffApi {
   new(this._dio, {DateTime Function()? now}) : _now = now ?? DateTime.now;
 
   final Dio _dio;
@@ -55,7 +62,7 @@ class GithubApi {
 
 @riverpod
 Dio dio(Ref ref) {
-  final client = createGithubDio(
+  final client = createBffDio(
     ref.watch(apiConfigProvider),
     enableLogging: kDebugMode,
   );
@@ -64,4 +71,4 @@ Dio dio(Ref ref) {
 }
 
 @riverpod
-GithubApi githubApi(Ref ref) => GithubApi(ref.watch(dioProvider));
+BffApi bffApi(Ref ref) => BffApi(ref.watch(dioProvider));

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/core/config/api_config.dart';
 import 'package:github_client_flutter/core/network/api_error_mapper.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
-import 'package:github_client_flutter/core/network/github_api.dart';
+import 'package:github_client_flutter/core/network/bff_api.dart';
 
 import '../../helpers/fake_http_client_adapter.dart';
 
@@ -15,14 +15,14 @@ void main() {
     isUtc: true,
   );
 
-  GithubApi apiWith(
+  BffApi apiWith(
     FakeHttpClientAdapter adapter, {
     bool enableLogging = false,
     DateTime Function()? now,
   }) {
-    final dio = createGithubDio(githubApiConfig, enableLogging: enableLogging)
+    final dio = createBffDio(bffApiConfig, enableLogging: enableLogging)
       ..httpClientAdapter = adapter;
-    return GithubApi(dio, now: now);
+    return BffApi(dio, now: now);
   }
 
   test('closes the dio client when the provider is disposed', () async {
@@ -34,72 +34,63 @@ void main() {
     await expectLater(client.get<void>('/users'), throwsA(isA<DioException>()));
   });
 
-  test('providers expose the public client', () {
+  test('providers expose the BFF client and the committed URL', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
-    expect(container.read(apiConfigProvider), githubApiConfig);
+    expect(container.read(apiConfigProvider), bffApiConfig);
     final client = container.read(dioProvider);
-    expect(client.options.baseUrl, 'https://api.github.com');
+    expect(client.options.baseUrl, bffBaseUrl);
+    expect(client.options.baseUrl, startsWith('https://'));
     expect(client.options.headers.containsKey('Authorization'), isFalse);
-    expect(container.read(githubApiProvider), isA<GithubApi>());
+    expect(container.read(bffApiProvider), isA<BffApi>());
   });
 
-  test('sends the GitHub headers and no Authorization header', () async {
-    final adapter = FakeHttpClientAdapter(
-      (options) async => jsonBody('[]', 200),
-    );
-    final dio = createGithubDio(githubApiConfig, enableLogging: false)
-      ..httpClientAdapter = adapter;
-    await dio.get<dynamic>(
-      '/users',
-      options: Options(headers: {'Authorization': 'Bearer secret'}),
-    );
+  test(
+    'sends no Authorization, Accept, or GitHub API version header',
+    () async {
+      final adapter = FakeHttpClientAdapter(
+        (options) async => jsonBody('[]', 200),
+      );
+      final dio = createBffDio(bffApiConfig, enableLogging: false)
+        ..httpClientAdapter = adapter;
+      await dio.get<dynamic>(
+        '/users',
+        options: Options(headers: {'Authorization': 'Bearer secret'}),
+      );
 
-    final headers = adapter.requests.single.headers;
-    expect(headers['Accept'], 'application/vnd.github+json');
-    expect(headers['X-GitHub-Api-Version'], '2026-03-10');
-    expect(headers.containsKey('Authorization'), isFalse);
-    expect(dio.options.baseUrl, 'https://api.github.com');
-    expect(dio.options.connectTimeout, const Duration(seconds: 10));
-    expect(dio.options.receiveTimeout, const Duration(seconds: 20));
+      final headers = adapter.requests.single.headers;
+      expect(headers.containsKey('Authorization'), isFalse);
+      expect(headers.containsKey('Accept'), isFalse);
+      expect(headers.containsKey('X-GitHub-Api-Version'), isFalse);
+      expect(dio.options.baseUrl, bffBaseUrl);
+      expect(dio.options.connectTimeout, const Duration(seconds: 10));
+      expect(dio.options.receiveTimeout, const Duration(seconds: 20));
+    },
+  );
 
-    const bff = ApiConfig(
-      baseUrl: 'https://bff.example.com',
-      apiVersion: '2026-03-10',
-      connectTimeout: Duration(seconds: 10),
-      receiveTimeout: Duration(seconds: 20),
-      usesBff: true,
-    );
-    final bffAdapter = FakeHttpClientAdapter(
-      (options) async => jsonBody('{}', 200),
-    );
-    final bffDio = createGithubDio(bff, enableLogging: false)
-      ..httpClientAdapter = bffAdapter;
-    await bffDio.get<dynamic>(
-      '/users',
-      options: Options(headers: {'Authorization': 'Bearer secret'}),
-    );
-    expect(
-      bffAdapter.requests.single.headers.containsKey('Authorization'),
-      isFalse,
-    );
-    expect(bffDio.options.baseUrl, 'https://bff.example.com');
-  });
-
-  test('refuses a base URL that is not HTTPS', () {
-    const http = ApiConfig(
-      baseUrl: 'http://api.github.com',
-      apiVersion: '2026-03-10',
-      connectTimeout: Duration(seconds: 10),
-      receiveTimeout: Duration(seconds: 20),
-    );
-    expect(() => createGithubDio(http, enableLogging: false), throwsStateError);
+  test('refuses a base URL that is not an https origin', () {
+    for (final url in [
+      'http://bff.example.com',
+      'https://bff.example.com/stage',
+      'https://bff.example.com?x=1',
+      'https://bff.example.com#frag',
+    ]) {
+      final config = ApiConfig(
+        baseUrl: url,
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 20),
+      );
+      expect(
+        () => createBffDio(config, enableLogging: false),
+        throwsStateError,
+      );
+    }
   });
 
   test('logs only in debug and never logs headers or bodies', () {
-    final quiet = createGithubDio(githubApiConfig, enableLogging: false);
-    final verbose = createGithubDio(githubApiConfig, enableLogging: true);
+    final quiet = createBffDio(bffApiConfig, enableLogging: false);
+    final verbose = createBffDio(bffApiConfig, enableLogging: true);
 
     expect(quiet.interceptors.whereType<LogInterceptor>(), isEmpty);
     final log = verbose.interceptors.whereType<LogInterceptor>().single;
@@ -132,7 +123,7 @@ void main() {
 
   test('maps 404 to not found', () {
     final adapter = FakeHttpClientAdapter(
-      (options) async => jsonBody('{"message":"Not Found"}', 404),
+      (options) async => jsonBody('{"error":"not_found"}', 404),
     );
     expect(
       apiWith(adapter).get('/users/missing'),
@@ -144,7 +135,7 @@ void main() {
     for (final status in [403, 429]) {
       final adapter = FakeHttpClientAdapter(
         (options) async => jsonBody(
-          '{"message":"rate limit"}',
+          '{"error":"rate_limited"}',
           status,
           headers: {
             'x-ratelimit-remaining': ['0'],
@@ -170,7 +161,7 @@ void main() {
     for (final status in [403, 429]) {
       final adapter = FakeHttpClientAdapter(
         (options) async => jsonBody(
-          '{"message":"secondary rate limit"}',
+          '{"error":"rate_limited"}',
           status,
           headers: {
             'retry-after': ['120'],
@@ -195,8 +186,8 @@ void main() {
     final now = DateTime.utc(2026, 6, 15, 12);
     final adapter = FakeHttpClientAdapter(
       (options) async => jsonBody(
-        '{"message":"rate limit"}',
-        403,
+        '{"error":"rate_limited"}',
+        429,
         headers: {
           'retry-after': ['30'],
           'x-ratelimit-remaining': ['0'],
@@ -219,7 +210,7 @@ void main() {
   test('does not treat a 403 with remaining requests as a rate limit', () {
     final adapter = FakeHttpClientAdapter(
       (options) async => jsonBody(
-        '{"message":"forbidden"}',
+        '{"error":"upstream_failure"}',
         403,
         headers: {
           'x-ratelimit-remaining': ['10'],

@@ -1,25 +1,20 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/core/config/api_config.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
-import 'package:github_client_flutter/core/network/github_api.dart';
+import 'package:github_client_flutter/core/network/bff_api.dart';
 import 'package:github_client_flutter/features/profile/data/bff_profile_repository.dart';
+import 'package:github_client_flutter/features/profile/data/profile_repository_provider.dart';
 
 import '../../../helpers/fake_http_client_adapter.dart';
 
 void main() {
-  const bffConfig = ApiConfig(
-    baseUrl: 'https://bff.example.com',
-    apiVersion: '2026-03-10',
-    connectTimeout: Duration(seconds: 10),
-    receiveTimeout: Duration(seconds: 20),
-    usesBff: true,
-  );
   const login = 'mojo/mbo';
 
   BffProfileRepository repositoryFor(FakeHttpClientAdapter adapter) {
-    final dio = createGithubDio(bffConfig, enableLogging: false)
+    final dio = createBffDio(bffApiConfig, enableLogging: false)
       ..httpClientAdapter = adapter;
-    return BffProfileRepository(GithubApi(dio));
+    return BffProfileRepository(BffApi(dio));
   }
 
   test('loads the profile and repositories from one response', () async {
@@ -84,6 +79,16 @@ void main() {
     await expectLater(
       repositoryFor(adapter).getProfileDetails(login),
       throwsA(isA<NotFoundFailure>()),
+    );
+  });
+
+  test('the provider builds the BFF repository', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    expect(
+      container.read(profileRepositoryProvider),
+      isA<BffProfileRepository>(),
     );
   });
 }

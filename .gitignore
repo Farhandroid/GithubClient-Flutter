@@ -55,7 +55,6 @@ lib/l10n/app_localizations*.dart
 # Secrets and signing files
 .env*
 env/*.json
-!env/bff.example.json
 key.properties
 *.jks
 *.keystore
