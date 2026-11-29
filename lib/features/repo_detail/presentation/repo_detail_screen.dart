@@ -13,6 +13,10 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 const _revealDuration = Duration(milliseconds: 200);
 
+/// NSURLErrorCancelled. iOS reports it when a newer navigation replaces a
+/// load that has not finished. Android does not use this code.
+const _cancelledLoadErrorCode = -999;
+
 class RepoDetailScreen extends ConsumerStatefulWidget {
   const new({required this.owner, required this.name, super.key});
 
@@ -183,9 +187,10 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
       return;
     }
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    // Android still reports a failed load as finished, so this must not
+    // clear the error. A new load clears it in _onPageStarted.
     setState(() {
       _loading = false;
-      _error = false;
       _firstPageFinished = true;
       if (reduceMotion) {
         _showSkeleton = false;
@@ -203,7 +208,8 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
   }
 
   void _onWebResourceError(WebResourceError error) {
-    if (error.isForMainFrame == false || !mounted) {
+    final isCancelledLoad = error.errorCode == _cancelledLoadErrorCode;
+    if (error.isForMainFrame == false || isCancelledLoad || !mounted) {
       return;
     }
     setState(() {

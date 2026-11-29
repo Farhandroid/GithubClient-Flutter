@@ -231,6 +231,44 @@ void main() {
     expect(find.text(l10n.repoDetailLoadError), findsNothing);
   });
 
+  testWidgets('keeps the error when the failed page reports finished', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    platform.delegate!.onPageStarted!.call(
+      'https://github.com/octocat/Hello-World',
+    );
+    platform.delegate!.onWebResourceError!.call(
+      const WebResourceError(
+        errorCode: -2,
+        description: 'net::ERR_INTERNET_DISCONNECTED',
+        isForMainFrame: true,
+      ),
+    );
+    platform.delegate!.onPageFinished!.call(
+      'https://github.com/octocat/Hello-World',
+    );
+    await tester.pump();
+
+    expect(find.text(l10n.repoDetailLoadError), findsOneWidget);
+  });
+
+  testWidgets('ignores a load that a newer navigation cancelled', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    platform.delegate!.onWebResourceError!.call(
+      const WebResourceError(
+        errorCode: -999,
+        description: 'cancelled',
+        isForMainFrame: true,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text(l10n.repoDetailLoadError), findsNothing);
+  });
+
   testWidgets('goes back in the page before leaving the screen', (
     tester,
   ) async {
