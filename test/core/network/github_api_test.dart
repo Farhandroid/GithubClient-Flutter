@@ -24,6 +24,15 @@ void main() {
     return GithubApi(dio);
   }
 
+  test('closes the dio client when the provider is disposed', () async {
+    final container = ProviderContainer();
+    final client = container.read(dioProvider);
+
+    container.dispose();
+
+    await expectLater(client.get<void>('/users'), throwsA(isA<DioException>()));
+  });
+
   test('providers expose the public client', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);

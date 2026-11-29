@@ -54,10 +54,12 @@ class GithubApi {
 
 @riverpod
 Dio dio(Ref ref) {
-  return createGithubDio(
+  final client = createGithubDio(
     ref.watch(apiConfigProvider),
     enableLogging: kDebugMode,
   );
+  ref.onDispose(client.close);
+  return client;
 }
 
 @riverpod
