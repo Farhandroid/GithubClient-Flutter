@@ -63,5 +63,11 @@
   "repoCardReadOnlySemanticsNoLanguage": "{name}, {description}, {stars, plural, =1{1 star} other{{stars} stars}}.",
   "@repoCardReadOnlySemanticsNoLanguage": {"description": "Screen reader label for a repository card that cannot be opened yet and has no language.", "placeholders": {"name": {"type": "String"}, "description": {"type": "String"}, "stars": {"type": "int"}}},
   "repoCardReadOnlySemanticsNameOnly": "{name}, {stars, plural, =1{1 star} other{{stars} stars}}.",
-  "@repoCardReadOnlySemanticsNameOnly": {"description": "Screen reader label for a repository card that cannot be opened yet and has no description or language.", "placeholders": {"name": {"type": "String"}, "stars": {"type": "int"}}}
+  "@repoCardReadOnlySemanticsNameOnly": {"description": "Screen reader label for a repository card that cannot be opened yet and has no description or language.", "placeholders": {"name": {"type": "String"}, "stars": {"type": "int"}}},
+  "repoDetailOpenInBrowser": "Open in browser",
+  "@repoDetailOpenInBrowser": {"description": "Tooltip for the button that opens this repository in the external browser."},
+  "repoDetailReload": "Reload",
+  "@repoDetailReload": {"description": "Tooltip for the button that reloads the repository page."},
+  "repoDetailLoadError": "Couldn't load this repository. Try again.",
+  "@repoDetailLoadError": {"description": "Shown when the repository page fails to load."}
 }
