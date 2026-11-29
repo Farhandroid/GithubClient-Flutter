@@ -1,16 +1,22 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/app/theme/app_sizes.dart';
+import 'package:github_client_flutter/app/theme/app_theme.dart';
 import 'package:github_client_flutter/core/clock.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
 import 'package:github_client_flutter/core/widgets/rate_limit_recovery.dart';
+import 'package:github_client_flutter/core/widgets/shimmer.dart';
+import 'package:github_client_flutter/core/widgets/skeleton.dart';
 import 'package:github_client_flutter/features/profile/data/profile_repository_provider.dart';
 import 'package:github_client_flutter/features/profile/domain/profile_repository.dart';
 import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/features/profile/domain/user_profile.dart';
 import 'package:github_client_flutter/features/profile/presentation/profile_screen.dart';
 import 'package:github_client_flutter/features/profile/presentation/widgets/profile_header.dart';
+import 'package:github_client_flutter/features/profile/presentation/widgets/profile_skeleton.dart';
 import 'package:github_client_flutter/features/profile/presentation/widgets/repo_card.dart';
 import 'package:github_client_flutter/features/users/presentation/user_avatar_cache_manager.dart';
 import 'package:github_client_flutter/l10n/app_localizations.dart';
@@ -408,5 +414,97 @@ void main() {
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(textContrastGuideline));
+  });
+
+  void stubPending() {
+    final pending = Completer<UserProfile>();
+    when(() => repository.getProfile(any())).thenAnswer((_) => pending.future);
+    when(() => repository.getRepositories(any()))
+        .thenAnswer((_) async => repositories);
+  }
+
+  testWidgets('the profile skeleton matches each window size', (tester) async {
+    stubPending();
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const sizes = [
+      Size(360, 640),
+      Size(700, 800),
+      Size(915, 412),
+      Size(1280, 800),
+    ];
+
+    for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+      for (final size in sizes) {
+        await pumpScreen(tester, themeMode: themeMode, size: size);
+        expect(find.byType(ProfileSkeleton), findsOneWidget);
+        expect(find.byType(Shimmer), findsOneWidget);
+        expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+        expect(find.byType(ProfileHeader), findsNothing);
+        final circle = tester.widget<SkeletonCircle>(
+          find.byType(SkeletonCircle),
+        );
+        expect(circle.size, AppSizes.avatarProfile);
+        final context = tester.element(find.byType(SkeletonCircle));
+        final expected = Theme.of(context).colorScheme.surfaceContainerHigh;
+        final decoration =
+            tester
+                    .widget<DecoratedBox>(
+                      find
+                          .descendant(
+                            of: find.byType(SkeletonCircle),
+                            matching: find.byType(DecoratedBox),
+                          )
+                          .first,
+                    )
+                    .decoration
+                as BoxDecoration;
+        expect(decoration.color, expected);
+        final header = tester.getTopLeft(find.byKey(profileSkeletonHeaderKey));
+        final cards = tester.getTopLeft(find.byKey(profileSkeletonCardsKey));
+        if (size.width >= 840) {
+          expect(header.dx, lessThan(cards.dx));
+          expect(
+            tester.getSize(find.byKey(profileSkeletonHeaderKey)).width,
+            lessThan(tester.getSize(find.byKey(profileSkeletonCardsKey)).width),
+          );
+        } else {
+          expect(header.dy, lessThan(cards.dy));
+        }
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
+  testWidgets('the profile skeleton is still when motion is reduced', (
+    tester,
+  ) async {
+    stubPending();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: overrides(),
+        child: MaterialApp(
+          darkTheme: AppTheme.dark(),
+          home: Builder(
+            builder: (context) {
+              return MediaQuery(
+                data: MediaQuery.of(context).copyWith(disableAnimations: true),
+                child: const ProfileScreen(login: 'mojombo'),
+              );
+            },
+          ),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light(),
+        ),
+      ),
+    );
+
+    expect(tester.binding.transientCallbackCount, 0);
+    expect(find.byType(ShaderMask), findsNothing);
+    expect(find.byType(ProfileSkeleton), findsOneWidget);
+    expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    expect(tester.takeException(), isNull);
   });
 }
