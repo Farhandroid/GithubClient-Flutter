@@ -11,13 +11,13 @@ import 'package:material_ui/material_ui.dart';
 final class RepoCard extends StatelessWidget {
   const new({
     required this.repository,
-    required this.onTap,
     required this.now,
+    this.onTap,
     super.key,
   });
 
   final Repository repository;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final DateTime now;
 
   @override
@@ -31,7 +31,7 @@ final class RepoCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Semantics(
-        button: true,
+        button: onTap != null,
         label: _semantics(l10n),
         child: InkWell(
           onTap: onTap,
@@ -108,6 +108,34 @@ final class RepoCard extends StatelessWidget {
     final language = repository.language;
     final hasDescription = description != null && description.isNotEmpty;
     final hasLanguage = language != null && language.isNotEmpty;
+    if (onTap == null) {
+      if (hasDescription && hasLanguage) {
+        return l10n.repoCardReadOnlySemantics(
+          repository.name,
+          description,
+          repository.stars,
+          language,
+        );
+      }
+      if (hasDescription) {
+        return l10n.repoCardReadOnlySemanticsNoLanguage(
+          repository.name,
+          description,
+          repository.stars,
+        );
+      }
+      if (hasLanguage) {
+        return l10n.repoCardReadOnlySemanticsNoDescription(
+          repository.name,
+          repository.stars,
+          language,
+        );
+      }
+      return l10n.repoCardReadOnlySemanticsNameOnly(
+        repository.name,
+        repository.stars,
+      );
+    }
     if (hasDescription && hasLanguage) {
       return l10n.repoCardSemantics(
         repository.name,

@@ -13,9 +13,6 @@ import 'package:github_client_flutter/features/profile/presentation/widgets/prof
 import 'package:github_client_flutter/features/profile/presentation/widgets/repo_card.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Repository taps open a WebView in a later change.
-void pendingRepositoryTap() {}
-
 class ProfileScreen extends ConsumerWidget {
   const new({required this.login, super.key});
 
@@ -112,11 +109,7 @@ final class _ProfileBody extends StatelessWidget {
       sliver: SliverList.builder(
         itemCount: repositories.length,
         itemBuilder: (context, index) {
-          return RepoCard(
-            now: now,
-            onTap: pendingRepositoryTap,
-            repository: repositories[index],
-          );
+          return RepoCard(now: now, repository: repositories[index]);
         },
       ),
     );
@@ -168,11 +161,7 @@ final class _RepoList extends StatelessWidget {
       itemCount: repositories.length,
       padding: const EdgeInsets.all(AppSpacing.xl),
       itemBuilder: (context, index) {
-        return RepoCard(
-          now: now,
-          onTap: pendingRepositoryTap,
-          repository: repositories[index],
-        );
+        return RepoCard(now: now, repository: repositories[index]);
       },
     );
   }

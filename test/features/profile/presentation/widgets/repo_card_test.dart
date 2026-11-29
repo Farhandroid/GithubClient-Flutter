@@ -40,6 +40,56 @@ void main() {
     );
   });
 
+  testWidgets('without onTap it is not a button', (tester) async {
+    await tester.pumpApp(
+      Scaffold(
+        body: RepoCard(now: now, repository: repository),
+      ),
+    );
+
+    expect(
+      tester.getSemantics(find.byType(RepoCard)),
+      isSemantics(
+        isButton: false,
+        label: l10n.repoCardReadOnlySemantics(
+          'god',
+          'Process monitoring.',
+          2200,
+          'Ruby',
+        ),
+      ),
+    );
+    expect(tester.widget<InkWell>(find.byType(InkWell)).onTap, isNull);
+  });
+
+  testWidgets('with onTap it is a button and calls back', (tester) async {
+    var tapped = false;
+    await tester.pumpApp(
+      Scaffold(
+        body: RepoCard(
+          now: now,
+          onTap: () => tapped = true,
+          repository: repository,
+        ),
+      ),
+    );
+
+    expect(
+      tester.getSemantics(find.byType(RepoCard)),
+      isSemantics(
+        isButton: true,
+        label: l10n.repoCardSemantics(
+          'god',
+          'Process monitoring.',
+          2200,
+          'Ruby',
+        ),
+      ),
+    );
+    await tester.tap(find.byType(RepoCard));
+    expect(tapped, isTrue);
+  });
+
   testWidgets('hides an empty description and language', (tester) async {
     await tester.pumpApp(
       Scaffold(
