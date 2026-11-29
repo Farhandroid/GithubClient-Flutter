@@ -80,7 +80,7 @@ A success line has `route`, `status`, and `durationMs`. A profile line also has 
 | `rate_limited` | GitHub rate-limited the token. |
 | `token_unavailable` | SSM did not return a token. The parameter name or the value is missing. |
 | `internal_error` | An unexpected error was caught. The thrown text is not logged. |
-| `github_unauthorized` | GitHub returned 401. The token is rejected. |
+| `github_unauthorized` | GitHub returned 401. The token is rejected, and reading SSM again gave no different token. |
 | `github_timeout` | The GitHub call exceeded 8 seconds or was aborted. |
 | `github_network` | The connection to GitHub failed. This is not a timeout or an abort. |
 | `github_redirect` | GitHub redirected. The redirect was not followed. |
@@ -89,4 +89,4 @@ A success line has `route`, `status`, and `durationMs`. A profile line also has 
 
 The log never includes the token, request headers, or the GitHub response body.
 
-To rotate the token, update the same SSM parameter. The Lambda keeps the old value in memory for up to 5 minutes, then reads the new one. The token expires on 2027-02-27.
+To rotate the token, update the same SSM parameter. The Lambda keeps the old value in memory for up to 5 minutes. If GitHub rejects the old value before then, the Lambda reads SSM again and repeats the request once with the new value. The token expires on 2027-02-27.

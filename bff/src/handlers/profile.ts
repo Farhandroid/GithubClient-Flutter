@@ -2,6 +2,7 @@ import { githubApiBaseUrl } from '../config/constants';
 import type { Dependencies } from '../dependencies';
 import { getCached } from '../github/client';
 import { trimProfile, trimRepositories } from '../github/map_profile';
+import { withGithubToken } from '../github/with_github_token';
 import {
   githubFailureOutcome,
   invalidRequest,
@@ -19,13 +20,6 @@ export async function profile(
     return invalidRequest('profile');
   }
 
-  let token: string;
-  try {
-    token = await dependencies.loadToken();
-  } catch {
-    return upstreamFailure('profile', login, 'token_unavailable');
-  }
-
   const profileUrl = new URL(
     `/users/${encodeURIComponent(login)}`,
     githubApiBaseUrl,
@@ -37,23 +31,32 @@ export async function profile(
   repositoryUrl.searchParams.set('per_page', '100');
   repositoryUrl.searchParams.set('sort', 'updated');
 
-  const [profileResult, repositoryResult] = await Promise.all([
-    getCached({
-      url: profileUrl,
-      token,
-      fetch: dependencies.fetch,
-      cache: dependencies.etagCache,
-      parse: (body) => trimProfile(body),
-    }),
-    getCached({
-      url: repositoryUrl.toString(),
-      token,
-      fetch: dependencies.fetch,
-      cache: dependencies.etagCache,
-      parse: (body) => trimRepositories(body),
-    }),
-  ]);
+  const attempt = await withGithubToken(
+    dependencies,
+    (token) =>
+      Promise.all([
+        getCached({
+          url: profileUrl,
+          token,
+          fetch: dependencies.fetch,
+          cache: dependencies.etagCache,
+          parse: (body) => trimProfile(body),
+        }),
+        getCached({
+          url: repositoryUrl.toString(),
+          token,
+          fetch: dependencies.fetch,
+          cache: dependencies.etagCache,
+          parse: (body) => trimRepositories(body),
+        }),
+      ]),
+    (results) => results.some((result) => result.kind === 'unauthorized'),
+  );
+  if (attempt.kind === 'token_unavailable') {
+    return upstreamFailure('profile', login, 'token_unavailable');
+  }
 
+  const [profileResult, repositoryResult] = attempt.result;
   const rateLimited = [profileResult, repositoryResult].find(
     (result) => result.kind === 'rate_limited',
   );

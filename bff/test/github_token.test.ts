@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { tokenTtlMs } from '../src/config/constants';
-import { loadGithubToken, type TokenCache } from '../src/config/github_token';
+import {
+  loadGithubToken,
+  refreshGithubToken,
+  type TokenCache,
+} from '../src/config/github_token';
 
 const token = 'ghp_super_secret_token_value';
 
@@ -43,5 +47,27 @@ describe('loadGithubToken', () => {
       }),
     ).rejects.toThrow(token);
     expect(cache.value).toBeUndefined();
+  });
+
+  it('refresh reads SSM before the cache expires and caches the new value', async () => {
+    const rotated = 'ghp_rotated_token_value';
+    const getParameter = vi
+      .fn<(name: string) => Promise<string>>()
+      .mockResolvedValueOnce(token)
+      .mockResolvedValueOnce(rotated);
+    const cache: TokenCache = { value: undefined, expiresAtMs: 0 };
+    const options = {
+      parameterName: '/github-client/github-token',
+      now: () => 1_000,
+      ttlMs: tokenTtlMs,
+      cache,
+      getParameter,
+    };
+
+    await expect(loadGithubToken(options)).resolves.toBe(token);
+    await expect(refreshGithubToken(options)).resolves.toBe(rotated);
+    await expect(loadGithubToken(options)).resolves.toBe(rotated);
+    expect(getParameter).toHaveBeenCalledTimes(2);
+    expect(cache.expiresAtMs).toBe(1_000 + tokenTtlMs);
   });
 });
