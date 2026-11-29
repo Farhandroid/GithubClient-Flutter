@@ -9,6 +9,7 @@ import 'package:github_client_flutter/core/widgets/state_message.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_notifier.dart';
 import 'package:github_client_flutter/features/users/presentation/widgets/user_list_tile.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class UserListScreen extends ConsumerWidget {
@@ -70,7 +71,15 @@ final class _UserList extends StatelessWidget {
             for (var column = 0; column < columns; column++)
               Expanded(
                 child: index * columns + column < users.length
-                    ? UserListTile(user: users[index * columns + column])
+                    ? UserListTile(
+                        user: users[index * columns + column],
+                        onTap: () {
+                          final login = Uri.encodeComponent(
+                            users[index * columns + column].login,
+                          );
+                          unawaited(context.push('/users/$login'));
+                        },
+                      )
                     : const SizedBox.shrink(),
               ),
           ],

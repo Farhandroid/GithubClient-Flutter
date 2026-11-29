@@ -1,4 +1,5 @@
 import 'package:github_client_flutter/app/router/app_routes.dart';
+import 'package:github_client_flutter/features/profile/presentation/profile_screen.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -13,6 +14,13 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.userList,
         builder: (context, state) => const UserListScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.userProfile,
+        builder: (context, state) {
+          final login = state.pathParameters['login'] ?? '';
+          return ProfileScreen(login: login);
+        },
       ),
     ],
   );

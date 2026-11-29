@@ -1,0 +1,308 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/misc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/features/profile/data/profile_repository_provider.dart';
+import 'package:github_client_flutter/features/profile/domain/profile_repository.dart';
+import 'package:github_client_flutter/features/profile/domain/repository.dart';
+import 'package:github_client_flutter/features/profile/domain/user_profile.dart';
+import 'package:github_client_flutter/features/profile/presentation/profile_screen.dart';
+import 'package:github_client_flutter/features/profile/presentation/widgets/profile_header.dart';
+import 'package:github_client_flutter/features/profile/presentation/widgets/repo_card.dart';
+import 'package:github_client_flutter/features/users/presentation/user_avatar_cache_manager.dart';
+import 'package:github_client_flutter/l10n/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../../helpers/offline_cache_manager.dart';
+import '../../../helpers/pump_app.dart';
+
+class _MockProfileRepository extends Mock implements ProfileRepository;
+
+void main() {
+  final l10n = lookupAppLocalizations(const Locale('en'));
+  const profile = UserProfile(
+    login: 'mojombo',
+    name: 'Tom Preston-Werner',
+    avatarUrl: 'https://example.com/1',
+    bio: 'GitHub cofounder.',
+    followers: 24000,
+    following: 11,
+    publicRepos: 62,
+  );
+  final repositories = [
+    Repository(
+      id: 1,
+      name: 'god',
+      description: 'Process monitoring.',
+      language: 'Ruby',
+      stars: 2200,
+      updatedAt: DateTime.utc(2025, 3, 2),
+      isFork: false,
+      htmlUrl: 'https://github.com/mojombo/god',
+    ),
+    Repository(
+      id: 3,
+      name: 'grit',
+      description: null,
+      language: null,
+      stars: 1,
+      updatedAt: DateTime.utc(2024, 6),
+      isFork: false,
+      htmlUrl: 'https://github.com/mojombo/grit',
+    ),
+  ];
+
+  late _MockProfileRepository repository;
+
+  setUpAll(() {
+    registerFallbackValue('');
+  });
+
+  setUp(() {
+    repository = _MockProfileRepository();
+  });
+
+  List<Override> overrides() {
+    return [
+      profileRepositoryProvider.overrideWithValue(repository),
+      userAvatarCacheManagerProvider.overrideWithValue(OfflineCacheManager()),
+    ];
+  }
+
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    ThemeMode themeMode = ThemeMode.light,
+    Size? size,
+  }) async {
+    if (size != null) {
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+    await tester.pumpApp(
+      const ProfileScreen(login: 'mojombo'),
+      overrides: overrides(),
+      themeMode: themeMode,
+    );
+  }
+
+  void stubSuccess() {
+    when(() => repository.getProfile(any())).thenAnswer((_) async => profile);
+    when(() => repository.getRepositories(any()))
+        .thenAnswer((_) async => repositories);
+  }
+
+  testWidgets('shows a loading skeleton first', (tester) async {
+    final pending = Completer<UserProfile>();
+    when(() => repository.getProfile(any())).thenAnswer((_) => pending.future);
+    when(() => repository.getRepositories(any()))
+        .thenAnswer((_) async => repositories);
+
+    await pumpScreen(tester);
+
+    expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+    expect(find.byType(ProfileHeader), findsNothing);
+  });
+
+  testWidgets('shows the profile and the repositories', (tester) async {
+    stubSuccess();
+
+    await pumpScreen(tester);
+    await tester.pump();
+
+    expect(find.text('Tom Preston-Werner'), findsOneWidget);
+    expect(find.text('god'), findsOneWidget);
+    expect(find.text('grit'), findsOneWidget);
+    await tester.tap(find.text('god'));
+    await tester.pump();
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows the empty repository state', (tester) async {
+    when(() => repository.getProfile(any())).thenAnswer((_) async => profile);
+    when(() => repository.getRepositories(any()))
+        .thenAnswer((_) async => const []);
+
+    await pumpScreen(tester);
+    await tester.pump();
+
+    expect(find.text(l10n.profileNoRepositories('mojombo')), findsOneWidget);
+    expect(find.byType(RepoCard), findsNothing);
+  });
+
+  testWidgets('retries after an error', (tester) async {
+    var attempt = 0;
+    when(() => repository.getProfile(any())).thenAnswer((_) async {
+      attempt += 1;
+      if (attempt == 1) {
+        throw Exception('offline');
+      }
+      return profile;
+    });
+    when(() => repository.getRepositories(any()))
+        .thenAnswer((_) async => repositories);
+
+    await pumpScreen(tester);
+    await tester.pump();
+
+    expect(find.text(l10n.profileLoadError), findsOneWidget);
+    await tester.tap(find.text(l10n.commonTryAgain));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('god'), findsOneWidget);
+    expect(find.text(l10n.profileLoadError), findsNothing);
+  });
+
+  testWidgets('puts the header beside the repos on a wide window', (
+    tester,
+  ) async {
+    stubSuccess();
+    const sizes = <(Size, bool)>[
+      (Size(360, 640), false),
+      (Size(412, 915), false),
+      (Size(915, 412), true),
+      (Size(1280, 800), true),
+    ];
+
+    for (final (size, expanded) in sizes) {
+      await pumpScreen(tester, size: size);
+      await tester.pump();
+
+      expect(find.text('god'), findsOneWidget);
+      final header = tester.getTopLeft(find.byType(ProfileHeader));
+      final card = tester.getTopLeft(find.text('god'));
+      if (expanded) {
+        expect(card.dx, greaterThan(header.dx));
+      } else {
+        expect(card.dy, greaterThan(header.dy));
+      }
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('landscape and 200% text scroll to the header and first repo', (
+    tester,
+  ) async {
+    stubSuccess();
+    tester.view
+      ..physicalSize = const Size(915, 412)
+      ..devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await pumpScreen(tester);
+    await tester.pump();
+
+    await tester.scrollUntilVisible(
+      find.text('Tom Preston-Werner'),
+      200,
+      scrollable: find.descendant(
+        of: find.byType(SingleChildScrollView),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.scrollUntilVisible(
+      find.text('god'),
+      200,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey<String>('profile-repos')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+
+    expect(find.text('Tom Preston-Werner'), findsOneWidget);
+    expect(find.text('god'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('light, dark, and 200% text do not overflow', (tester) async {
+    stubSuccess();
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+      await pumpScreen(tester, themeMode: themeMode);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    }
+
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    await pumpScreen(tester);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('resizing does not fetch again and keeps the scroll offset', (
+    tester,
+  ) async {
+    stubSuccess();
+    when(() => repository.getRepositories(any())).thenAnswer((_) async {
+      return [
+        for (var index = 0; index < 30; index++)
+          Repository(
+            id: index,
+            name: 'repo-$index',
+            description: 'Description $index',
+            language: 'Dart',
+            stars: index,
+            updatedAt: DateTime.utc(2025, 1, index + 1),
+            isFork: false,
+            htmlUrl: 'https://github.com/mojombo/repo-$index',
+          ),
+      ];
+    });
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await pumpScreen(tester);
+    await tester.pump();
+    await tester.drag(
+      find.byKey(const PageStorageKey<String>('profile-repos')),
+      const Offset(0, -400),
+    );
+    await tester.pump();
+    final before = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position
+        .pixels;
+
+    tester.view.physicalSize = const Size(640, 360);
+    await tester.pump();
+
+    final after = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position
+        .pixels;
+    expect(before, greaterThan(0));
+    expect(after, before);
+    verify(() => repository.getProfile(any())).called(1);
+    verify(() => repository.getRepositories(any())).called(1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('meets tap target and contrast guidelines', (tester) async {
+    stubSuccess();
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await pumpScreen(tester);
+    await tester.pump();
+
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+  });
+}
