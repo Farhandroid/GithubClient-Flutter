@@ -184,6 +184,24 @@ void main() {
     expect(opened, [Uri.parse('https://gist.github.com/octocat/1')]);
   });
 
+  testWidgets('blocks an iframe from another host without opening it', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    final decide = platform.delegate!.onNavigationRequest!;
+
+    expect(
+      await decide(
+        const NavigationRequest(
+          url: 'https://viewscreen.githubusercontent.com/markdown/mermaid',
+          isMainFrame: false,
+        ),
+      ),
+      NavigationDecision.prevent,
+    );
+    expect(opened, isEmpty);
+  });
+
   testWidgets('shows a main-frame error and retries', (tester) async {
     await pumpScreen(tester);
     platform.delegate!.onWebResourceError!.call(

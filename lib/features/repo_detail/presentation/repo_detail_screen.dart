@@ -155,7 +155,7 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
 
   Future<NavigationDecision> _onNavigation(NavigationRequest request) async {
     final uri = Uri.tryParse(request.url);
-    switch (decideRepoNavigation(uri)) {
+    switch (decideRepoNavigation(uri, isMainFrame: request.isMainFrame)) {
       case RepoNavigation.loadInWebView:
         return NavigationDecision.navigate;
       case RepoNavigation.openExternal:
