@@ -1,4 +1,5 @@
 import 'package:github_client_flutter/app/theme/app_breakpoints.dart';
+import 'package:github_client_flutter/app/theme/app_radius.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
@@ -8,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 const profileSkeletonHeaderKey = Key('profile-skeleton-header');
 const profileSkeletonCardsKey = Key('profile-skeleton-cards');
+const profileSkeletonStatsKey = Key('profile-skeleton-stats');
 
 final class ProfileSkeleton extends StatelessWidget {
   const new({super.key});
@@ -72,35 +74,36 @@ final class _ProfileSkeletonHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return const SizedBox(
       key: profileSkeletonHeaderKey,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SkeletonCircle(size: AppSizes.avatarProfile),
-        SizedBox(height: AppSpacing.lg),
-        FractionallySizedBox(
-          alignment: Alignment.centerLeft,
-          widthFactor: 0.55,
-          child: SkeletonBox(height: AppSpacing.xl),
-        ),
-        SizedBox(height: AppSpacing.xs),
-        FractionallySizedBox(
-          alignment: Alignment.centerLeft,
-          widthFactor: 0.35,
-          child: SkeletonBox(height: AppSpacing.md),
-        ),
-        SizedBox(height: AppSpacing.lg),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.sm,
-          children: [
-            SkeletonBox(width: AppSpacing.xxl * 2, height: AppSpacing.xl),
-            SkeletonBox(width: AppSpacing.xxl * 2, height: AppSpacing.xl),
-            SkeletonBox(width: AppSpacing.xxl * 3, height: AppSpacing.xl),
-          ],
-        ),
-        SizedBox(height: AppSpacing.xl),
-      ],
+      width: double.infinity,
+      child: Column(
+        children: [
+          SkeletonBox(
+            height: AppSizes.avatarProfile,
+            width: AppSizes.avatarProfile,
+            radius: AppRadius.xl,
+          ),
+          SizedBox(height: AppSpacing.xl),
+          FractionallySizedBox(
+            widthFactor: 0.55,
+            child: SkeletonBox(height: AppSpacing.xxl),
+          ),
+          SizedBox(height: AppSpacing.sm),
+          FractionallySizedBox(
+            widthFactor: 0.35,
+            child: SkeletonBox(height: AppSpacing.md),
+          ),
+          SizedBox(height: AppSpacing.xl),
+          SkeletonBox(
+            key: profileSkeletonStatsKey,
+            height: AppSpacing.xxl * 3,
+            width: double.infinity,
+            radius: AppRadius.lg,
+          ),
+          SizedBox(height: AppSpacing.xl),
+        ],
+      ),
     );
   }
 }
@@ -114,9 +117,15 @@ final class _ProfileSkeletonCards extends StatelessWidget {
       key: profileSkeletonCardsKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const FractionallySizedBox(
+          alignment: Alignment.centerLeft,
+          widthFactor: 0.4,
+          child: SkeletonBox(height: AppSpacing.lg),
+        ),
+        const SizedBox(height: AppSpacing.lg),
         for (var index = 0; index < 4; index++)
           const Padding(
-            padding: EdgeInsets.only(bottom: AppSpacing.md),
+            padding: EdgeInsets.all(AppSpacing.xl),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

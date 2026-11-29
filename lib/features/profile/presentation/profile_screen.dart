@@ -3,12 +3,17 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:github_client_flutter/app/router/app_routes.dart';
 import 'package:github_client_flutter/app/theme/app_breakpoints.dart';
+import 'package:github_client_flutter/app/theme/app_colors.dart';
+import 'package:github_client_flutter/app/theme/app_radius.dart';
+import 'package:github_client_flutter/app/theme/app_shadows.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
+import 'package:github_client_flutter/core/widgets/page_backdrop.dart';
 import 'package:github_client_flutter/core/widgets/rate_limit_recovery.dart';
 import 'package:github_client_flutter/core/widgets/state_message.dart';
+import 'package:github_client_flutter/core/widgets/surface_card.dart';
 import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/features/profile/domain/user_profile.dart';
 import 'package:github_client_flutter/features/profile/presentation/user_profile_notifier.dart';
@@ -26,57 +31,106 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final details = ref.watch(userProfileProvider(login));
+    final window = WindowSizeClass.fromWidth(MediaQuery.sizeOf(context).width);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(login, maxLines: 1, overflow: TextOverflow.ellipsis),
-      ),
-      body: SafeArea(
-        child: details.when(
-          data: (value) => _ProfileBody(
-            login: login,
-            profile: value.profile,
-            repositories: value.repositories,
+      body: PageBackdrop(
+        glowAlignment: window == WindowSizeClass.expanded
+            ? AlignmentDirectional.topStart
+            : Alignment.topCenter,
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (Navigator.of(context).canPop()) const _BackButton(),
+              Expanded(
+                child: details.when(
+                  data: (value) => _ProfileBody(
+                    login: login,
+                    profile: value.profile,
+                    repositories: value.repositories,
+                  ),
+                  error: (error, _) =>
+                      _ProfileError(login: login, error: error),
+                  loading: () => const ProfileSkeleton(),
+                ),
+              ),
+            ],
           ),
-          error: (error, _) {
-            if (error is NotFoundFailure) {
-              return StateMessage.empty(
-                message: context.l10n.profileNotFound(login),
-              );
-            }
-            if (error is RateLimitedFailure) {
-              return RateLimitRecovery(
-                resetAt: error.resetAt,
-                builder: (context, minutes, canRetry) {
-                  return StateMessage.rateLimit(
-                    message: canRetry
-                        ? context.l10n.stateRateLimitReady
-                        : context.l10n.stateRateLimitMessage(minutes),
-                    onRetry: canRetry
-                        ? () {
-                            unawaited(
-                              ref
-                                  .read(userProfileProvider(login).notifier)
-                                  .retry(),
-                            );
-                          }
-                        : null,
-                  );
-                },
-              );
-            }
-            return StateMessage.error(
-              message: context.l10n.profileLoadError,
-              onRetry: () {
-                unawaited(
-                  ref.read(userProfileProvider(login).notifier).retry(),
-                );
-              },
-            );
-          },
-          loading: () => const ProfileSkeleton(),
         ),
       ),
+    );
+  }
+}
+
+final class _BackButton extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.lg,
+        0,
+      ),
+      child: Tooltip(
+        message: MaterialLocalizations.of(context).backButtonTooltip,
+        child: Semantics(
+          button: true,
+          child: SurfaceCard(
+            radius: AppRadius.md,
+            onTap: () => Navigator.of(context).maybePop(),
+            child: SizedBox.square(
+              dimension: AppSizes.tapTarget,
+              child: Icon(
+                Icons.chevron_left_rounded,
+                color: theme.colorScheme.onSurface,
+                size: AppSizes.icon,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _ProfileError extends ConsumerWidget {
+  const new({required this.login, required this.error});
+
+  final String login;
+  final Object error;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final failure = error;
+    if (failure is NotFoundFailure) {
+      return StateMessage.empty(message: context.l10n.profileNotFound(login));
+    }
+    void retry() {
+      unawaited(ref.read(userProfileProvider(login).notifier).retry());
+    }
+
+    if (failure is RateLimitedFailure) {
+      return RateLimitRecovery(
+        resetAt: failure.resetAt,
+        builder: (context, minutes, canRetry) {
+          return StateMessage.rateLimit(
+            message: canRetry
+                ? context.l10n.stateRateLimitReady
+                : context.l10n.stateRateLimitMessage(minutes),
+            onRetry: canRetry ? retry : null,
+          );
+        },
+      );
+    }
+    return StateMessage.error(
+      message: context.l10n.profileLoadError,
+      onRetry: retry,
     );
   }
 }
@@ -101,12 +155,23 @@ final class _ProfileBody extends StatelessWidget {
         children: [
           Expanded(
             child: SingleChildScrollView(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.paddingOf(context).bottom,
+              ),
               child: ProfileHeader(profile: profile),
             ),
           ),
           Expanded(
             flex: 2,
-            child: _RepoList(login: login, repositories: repositories),
+            child: CustomScrollView(
+              key: const PageStorageKey<String>('profile-repos'),
+              slivers: _repositorySlivers(
+                context,
+                login: login,
+                repositories: repositories,
+                side: AppSpacing.xl,
+              ),
+            ),
           ),
         ],
       );
@@ -116,42 +181,93 @@ final class _ProfileBody extends StatelessWidget {
       key: const PageStorageKey<String>('profile-repos'),
       slivers: [
         SliverToBoxAdapter(child: ProfileHeader(profile: profile)),
-        _repoSliver(context, window),
+        ..._repositorySlivers(
+          context,
+          login: login,
+          repositories: repositories,
+          side: window == WindowSizeClass.compact
+              ? AppSpacing.lg
+              : AppSpacing.xl,
+        ),
       ],
     );
     if (window != WindowSizeClass.medium) {
       return scroll;
     }
-    return _MediumWidth(child: scroll);
-  }
-
-  Widget _repoSliver(BuildContext context, WindowSizeClass window) {
-    if (repositories.isEmpty) {
-      return SliverFillRemaining(
-        hasScrollBody: false,
-        child: StateMessage.empty(
-          message: context.l10n.profileNoRepositories(login),
-        ),
-      );
-    }
-
-    final padding = window == WindowSizeClass.compact
-        ? AppSpacing.lg
-        : AppSpacing.xl;
-    return SliverPadding(
-      padding: EdgeInsets.all(padding),
-      sliver: SliverList.builder(
-        itemCount: repositories.length,
-        itemBuilder: (context, index) {
-          return RepoCard(
-            repository: repositories[index],
-            onTap: () =>
-                _openRepository(context, login, repositories[index].name),
-          );
-        },
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppSizes.contentMaxWidth),
+        child: scroll,
       ),
     );
   }
+}
+
+List<Widget> _repositorySlivers(
+  BuildContext context, {
+  required String login,
+  required List<Repository> repositories,
+  required double side,
+}) {
+  final bottomInset = MediaQuery.paddingOf(context).bottom;
+  final heading = SliverPadding(
+    padding: EdgeInsets.fromLTRB(side, AppSpacing.xl, side, AppSpacing.lg),
+    sliver: const SliverToBoxAdapter(child: _RepositoriesHeading()),
+  );
+  if (repositories.isEmpty) {
+    return [
+      heading,
+      SliverPadding(
+        padding: EdgeInsets.only(bottom: bottomInset),
+        sliver: SliverToBoxAdapter(
+          child: StateMessage.empty(
+            message: context.l10n.profileNoRepositories(login),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  final theme = Theme.of(context);
+  const corner = Radius.circular(AppRadius.lg);
+  final lastIndex = repositories.length - 1;
+  return [
+    heading,
+    SliverPadding(
+      padding: EdgeInsets.symmetric(horizontal: side),
+      sliver: DecoratedSliver(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          boxShadow: AppShadows.card(theme.extension<AppColors>()!.cardShadow),
+          color: theme.colorScheme.surfaceContainerLow,
+        ),
+        sliver: SliverList.builder(
+          itemCount: repositories.length,
+          itemBuilder: (context, index) {
+            final repository = repositories[index];
+            return RepoCard(
+              repository: repository,
+              borderRadius: BorderRadius.vertical(
+                top: index == 0 ? corner : Radius.zero,
+                bottom: index == lastIndex ? corner : Radius.zero,
+              ),
+              showDivider: index != lastIndex,
+              onTap: () => _openRepository(context, login, repository.name),
+            );
+          },
+        ),
+      ),
+    ),
+    SliverPadding(
+      padding: EdgeInsets.fromLTRB(
+        side,
+        AppSpacing.xl,
+        side,
+        AppSpacing.xxl + bottomInset,
+      ),
+      sliver: SliverToBoxAdapter(child: _ListEnd(login: login)),
+    ),
+  ];
 }
 
 void _openRepository(BuildContext context, String owner, String name) {
@@ -162,56 +278,68 @@ void _openRepository(BuildContext context, String owner, String name) {
   unawaited(context.push(path));
 }
 
-final class _MediumWidth extends StatelessWidget {
-  const new({required this.child});
-
-  final Widget child;
+final class _RepositoriesHeading extends StatelessWidget {
+  const new();
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth > AppSizes.contentMaxWidth
-            ? AppSizes.contentMaxWidth
-            : constraints.maxWidth;
-        return Align(
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            height: constraints.maxHeight,
-            width: width,
-            child: child,
-          ),
-        );
-      },
+    final theme = Theme.of(context);
+    return Semantics(
+      header: true,
+      child: Text(
+        context.l10n.profileRepositoriesHeader,
+        style: theme.textTheme.titleMedium?.copyWith(
+          color: theme.colorScheme.onSurface,
+        ),
+      ),
     );
   }
 }
 
-final class _RepoList extends StatelessWidget {
-  const new({required this.login, required this.repositories});
+final class _ListEnd extends StatelessWidget {
+  const new({required this.login});
 
   final String login;
-  final List<Repository> repositories;
 
   @override
   Widget build(BuildContext context) {
-    if (repositories.isEmpty) {
-      return StateMessage.empty(
-        message: context.l10n.profileNoRepositories(login),
-      );
-    }
-
-    return ListView.builder(
-      key: const PageStorageKey<String>('profile-repos'),
-      itemCount: repositories.length,
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      itemBuilder: (context, index) {
-        return RepoCard(
-          repository: repositories[index],
-          onTap: () =>
-              _openRepository(context, login, repositories[index].name),
-        );
-      },
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return MergeSemantics(
+      child: Column(
+        children: [
+          SizedBox.square(
+            dimension: AppSizes.tapTarget,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.check_rounded,
+                color: scheme.onPrimaryContainer,
+                size: AppSizes.icon,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            context.l10n.profileListEndTitle,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: scheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            context.l10n.profileListEndMessage(login),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
