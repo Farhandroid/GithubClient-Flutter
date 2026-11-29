@@ -88,7 +88,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
     await tester.tap(find.text('mojombo'));
     await tester.pump();
     await tester.pump();

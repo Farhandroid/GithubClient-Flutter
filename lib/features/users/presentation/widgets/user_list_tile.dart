@@ -1,12 +1,11 @@
+import 'package:github_client_flutter/app/theme/app_radius.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
+import 'package:github_client_flutter/core/widgets/surface_card.dart';
 import 'package:github_client_flutter/core/widgets/user_avatar.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
 import 'package:material_ui/material_ui.dart';
-
-const double _rowMinHeight =
-    AppSpacing.lg + AppSizes.avatarList + AppSpacing.lg;
 
 final class UserListTile extends StatelessWidget {
   const new({required this.user, this.onTap, super.key});
@@ -17,7 +16,6 @@ final class UserListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final label = onTap == null
         ? user.login
         : context.l10n.userListTileSemantics(user.login);
@@ -25,49 +23,62 @@ final class UserListTile extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       label: label,
-      child: InkWell(
-        onTap: onTap,
-        child: ExcludeSemantics(
-          child: Column(
+      child: ExcludeSemantics(
+        child: SurfaceCard(
+          onTap: onTap,
+          radius: AppRadius.md,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          child: Row(
             children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: _rowMinHeight),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.md,
-                  ),
-                  child: Row(
-                    children: [
-                      UserAvatar(
-                        imageUrl: user.avatarUrl,
-                        login: user.login,
-                        size: AppSizes.avatarList,
-                      ),
-                      const SizedBox(width: AppSpacing.lg),
-                      Expanded(
-                        child: Text(
-                          user.login,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: scheme.onSurface,
-                          ),
-                        ),
-                      ),
-                      if (onTap != null)
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: scheme.onSurfaceVariant,
-                          size: AppSizes.icon,
-                        ),
-                    ],
+              UserAvatar(
+                imageUrl: user.avatarUrl,
+                login: user.login,
+                size: AppSizes.avatarList,
+                radius: AppRadius.sm,
+              ),
+              const SizedBox(width: AppSpacing.lg),
+              Expanded(
+                child: Text(
+                  user.login,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.onSurface,
                   ),
                 ),
               ),
-              const Divider(indent: _rowMinHeight),
+              if (onTap != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                const _RowArrow(),
+              ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _RowArrow extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox.square(
+      dimension: AppSizes.rowArrow,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.primaryContainer,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(
+          Icons.arrow_forward_rounded,
+          color: scheme.onPrimaryContainer,
+          size: AppSizes.iconSmall,
         ),
       ),
     );

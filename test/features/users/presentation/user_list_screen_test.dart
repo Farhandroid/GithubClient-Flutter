@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_theme.dart';
 import 'package:github_client_flutter/core/clock.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
+import 'package:github_client_flutter/core/widgets/page_backdrop.dart';
 import 'package:github_client_flutter/core/widgets/rate_limit_recovery.dart';
 import 'package:github_client_flutter/core/widgets/shimmer.dart';
 import 'package:github_client_flutter/core/widgets/skeleton.dart';
@@ -15,6 +17,7 @@ import 'package:github_client_flutter/features/users/domain/user_page.dart';
 import 'package:github_client_flutter/features/users/domain/user_repository.dart';
 import 'package:github_client_flutter/features/users/presentation/user_avatar_cache_manager.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_screen.dart';
+import 'package:github_client_flutter/features/users/presentation/widgets/user_list_header.dart';
 import 'package:github_client_flutter/features/users/presentation/widgets/user_list_tile.dart';
 import 'package:github_client_flutter/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +30,9 @@ class _MockUserRepository extends Mock implements UserRepository;
 
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
+  final avatarBones = find.byWidgetPredicate(
+    (widget) => widget is SkeletonBox && widget.width == AppSizes.avatarList,
+  );
   const users = [
     User(id: 1, login: 'mojombo', avatarUrl: 'https://example.com/1'),
     User(id: 2, login: 'defunkt', avatarUrl: 'https://example.com/2'),
@@ -85,6 +91,112 @@ void main() {
     expect(find.text('mojombo'), findsOneWidget);
     expect(find.text('defunkt'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('draws over the backdrop with a header instead of an app bar', (
+    tester,
+  ) async {
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async => const UserPage(users: users, nextSince: null));
+
+    await tester.pumpApp(
+      const UserListScreen(),
+      overrides: [
+        ...overrides(),
+        clockProvider.overrideWithValue(() => DateTime(2026, 11, 30, 21)),
+      ],
+    );
+    await tester.pump();
+
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.byType(PageBackdrop), findsOneWidget);
+    expect(find.text(l10n.userListGreetingEvening), findsOneWidget);
+    expect(find.text(l10n.userListAllUsers), findsOneWidget);
+    expect(find.byType(UserListTile), findsNWidgets(2));
+  });
+
+  testWidgets('keeps the header above the empty and error states', (
+    tester,
+  ) async {
+    when(
+      () => repository.getUsers(since: any(named: 'since')),
+    ).thenAnswer((_) async => const UserPage(users: <User>[], nextSince: null));
+    await pumpScreen(tester);
+    await tester.pump();
+
+    expect(find.byType(UserListHeader), findsOneWidget);
+    expect(find.text(l10n.userListEmpty), findsOneWidget);
+    expect(find.text(l10n.userListAllUsers), findsNothing);
+
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenThrow(const NetworkFailure());
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpScreen(tester);
+    await tester.pump();
+
+    expect(find.byType(UserListHeader), findsOneWidget);
+    expect(find.text(l10n.userListLoadError), findsOneWidget);
+  });
+
+  testWidgets('the last row clears the home indicator', (tester) async {
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async => const UserPage(users: users, nextSince: null));
+    tester.view
+      ..physicalSize = const Size(402, 874)
+      ..devicePixelRatio = 1
+      ..padding = const FakeViewPadding(top: 62, bottom: 34);
+    addTearDown(tester.view.reset);
+
+    await pumpScreen(tester);
+    await tester.pump();
+
+    expect(tester.widget<SafeArea>(find.byType(SafeArea)).bottom, isFalse);
+    final scrollable = find.byType(Scrollable);
+    await tester.drag(scrollable, const Offset(0, -2000));
+    await tester.pump();
+    final lastRow = tester.getRect(find.text('defunkt'));
+    expect(lastRow.bottom, lessThanOrEqualTo(874 - 34));
+  });
+
+  testWidgets('the error state fits a small phone at 200% text', (
+    tester,
+  ) async {
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenThrow(const NetworkFailure());
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    for (final size in const [Size(360, 640), Size(915, 412)]) {
+      await pumpScreen(tester, size: size);
+      await tester.pump();
+
+      expect(find.text(l10n.commonTryAgain), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('loaded users fit every size and theme at 200% text', (
+    tester,
+  ) async {
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async => const UserPage(users: users, nextSince: null));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+      for (final size in const [
+        Size(360, 640),
+        Size(412, 915),
+        Size(915, 412),
+        Size(1280, 800),
+      ]) {
+        await pumpScreen(tester, themeMode: themeMode, size: size);
+        await tester.pump();
+
+        expect(find.text('mojombo'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    }
   });
 
   testWidgets('shows the empty state', (tester) async {
@@ -618,17 +730,17 @@ void main() {
       for (final size in sizes) {
         await pumpScreen(tester, themeMode: themeMode, size: size);
         final columns = size.width >= 840 ? 2 : 1;
-        expect(find.byType(SkeletonCircle), findsNWidgets(6 * columns));
+        expect(avatarBones, findsNWidgets(6 * columns));
         expect(find.byType(Shimmer), findsOneWidget);
         expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
-        final context = tester.element(find.byType(SkeletonCircle).first);
+        final context = tester.element(avatarBones.first);
         final expected = Theme.of(context).colorScheme.surfaceContainerHigh;
         final decoration =
             tester
                     .widget<DecoratedBox>(
                       find
                           .descendant(
-                            of: find.byType(SkeletonCircle).first,
+                            of: avatarBones.first,
                             matching: find.byType(DecoratedBox),
                           )
                           .first,
@@ -670,7 +782,7 @@ void main() {
 
     expect(tester.binding.transientCallbackCount, 0);
     expect(find.byType(ShaderMask), findsNothing);
-    expect(find.byType(SkeletonCircle), findsNWidgets(6));
+    expect(avatarBones, findsNWidgets(6));
     expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     expect(tester.takeException(), isNull);
@@ -694,7 +806,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.byType(SkeletonCircle), findsOneWidget);
+    expect(avatarBones, findsOneWidget);
     expect(find.byType(Shimmer), findsOneWidget);
     expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
 
@@ -702,7 +814,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.byType(SkeletonCircle), findsNWidgets(2));
+    expect(avatarBones, findsNWidgets(2));
     expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -205,9 +205,9 @@ Set these in `AppTheme` so widgets don't style themselves:
 
 | Width | WindowSizeClass | User list | Profile |
 | --- | --- | --- | --- |
-| < 600 | `compact` | 1 column, padding `lg` | Header above repos |
+| < 600 | `compact` | 1 column, side padding `lg` | Header above repos |
 | 600–839 | `medium` | 1 column, centered, max `contentMaxWidth`, padding `xl` | Header above repos |
-| ≥ 840 | `expanded` | 2 columns of rows | Header left (1/3), repos right (2/3) |
+| ≥ 840 | `expanded` | 2 columns of rows, gap `sm` | Header left (1/3), repos right (2/3) |
 
 - `WindowSizeClass.fromWidth(double width)` lives in `app_breakpoints.dart` and is unit-tested at 599, 600, 839 and 840.
 - Use `MediaQuery.sizeOf(context)` (not `MediaQuery.of`) so widgets rebuild only on size changes.
@@ -232,14 +232,23 @@ Set these in `AppTheme` so widgets don't style themselves:
 - With `onTap` the content sits in an `InkWell` (ripple clipped to the corners); without it, nothing is tappable. Callers add `Semantics` for the whole card.
 
 
+### User list screen
+
+- No app bar. `Scaffold` → `PageBackdrop` (Night glow top-end) → `SafeArea(bottom: false)` → one `CustomScrollView` (key `PageStorageKey('user-list')`) that scrolls the header with the rows.
+- **Header** (`UserListHeader`): greeting in `bodySmall` / `onSurfaceVariant`, gap `xs`, then `userListTitle` ("People") in `headlineMedium` / `onSurface`, marked as a heading, max 2 lines. Top padding `xl`.
+- **Greeting** follows the injected `clockProvider`: `PartOfDay.of(now)` (`lib/core/format/part_of_day.dart`) is morning 05:00–11:59, afternoon 12:00–17:59, evening otherwise. It updates on the next rebuild, not on a timer.
+- **Section heading** `userListAllUsers` ("All users") in `titleMedium`, marked as a heading, `xxl` above and `lg` below. Shown with rows and with the loading skeleton, not with the empty or error message.
+- Rows are `UserListTile`s with `sm` between rows (and between the two columns on expanded). Rows scroll under the home indicator; the bottom padding is `xl` plus the bottom safe-area inset, so the last row stops above it.
+- Loading, empty and error states keep the header; the skeleton or `StateMessage` follows it at its natural height (not `SliverFillRemaining`, whose intrinsic sizing overflowed at 200% text).
+
 ### UserListTile (user list row)
 
-- Avatar `avatarList` (40), circular. Loading/failed: `primaryContainer` circle with the login's first letter (uppercase) in `titleMedium` / `onPrimaryContainer`.
-- Title: login, `titleMedium`, `onSurface`, 1 line. Optional subtitle in `monoSmall`.
-- Trailing: `Icons.chevron_right_rounded`, `onSurfaceVariant`, excluded from semantics.
-- Min height 72. Padding `lg` horizontal, `md` vertical. Avatar ↔ text gap `lg`.
-- Divider `outlineVariant`, indented to start after the avatar (`lg + avatarList + lg` = 72).
-- Semantics: one button node, label `"<login>, opens profile"`.
+- A `SurfaceCard` with radius `md`, padding `lg` horizontal and `md` vertical (row height 64 ≥ tap target).
+- Avatar `avatarList` (40) as a rounded square, radius `sm`. Loading/failed: `primaryContainer` with the login's first letter (uppercase) in `titleMedium` / `onPrimaryContainer`.
+- Login: `titleMedium`, `onSurface`, 1 line with ellipsis. Avatar ↔ text gap `lg`.
+- Trailing, only when tappable: a `rowArrow` (32) circle in `primaryContainer` holding `Icons.arrow_forward_rounded` (`iconSmall`, `onPrimaryContainer`), gap `sm`. Excluded from semantics.
+- No dividers: the cards and the `sm` gap separate rows.
+- Semantics: one button node, label `"<login>, opens profile"`. Without `onTap` it is plain text with no ink.
 - Inputs: `User` entity + `VoidCallback onTap`. Stateless.
 
 ### ProfileHeader
@@ -285,7 +294,7 @@ Every screen shows a shimmer skeleton while its first content loads. The skeleto
 
 | Screen | Skeleton |
 | --- | --- |
-| User list | 6 rows: avatar circle (`avatarList`) + 2 lines; 2 columns on expanded |
+| User list | header stays real; 6 card-shaped rows: avatar bone (`avatarList`, radius `sm`) + 1 line; 2 columns on expanded |
 | User list, loading more | 1 skeleton row at the end of the list |
 | Profile | avatar circle (`avatarProfile`), name and @login lines, 3 chip shapes, 4 RepoCard-shaped blocks; expanded: header left (1/3), cards right |
 | Repo detail (first load only) | title line, description line, 3 small chips, 8 text lines of varying width |
@@ -293,7 +302,7 @@ Every screen shows a shimmer skeleton while its first content loads. The skeleto
 Chosen measurements, as built:
 
 - **Highlight band:** a three-stop gradient (`surfaceContainerHigh`, `surfaceContainerHighest`, `surfaceContainerHigh`) painted in a rect as wide and as tall as the skeleton. The highlight is the center stop. The rect moves from one full width off the left edge to one full width off the right edge over the 1.5 s loop.
-- **User list lines:** the first line is 55% of the row wide and `md` tall; the second is 35% wide and `sm` tall.
+- **User list rows:** same padding as `UserListTile`; the line is 55% of the remaining width and `lg` tall; rows are `sm` apart. `SkeletonBox` takes an optional `radius` (default `xs`).
 - **Profile lines:** name 0.55 wide and `xl` tall; @login 0.35 wide and `md` tall; each repository block is 0.45 wide and `lg` tall, then 0.9 and 0.6 wide and `sm` tall.
 - **Repo detail:** title 0.62 wide and `xl` tall; description 0.84 wide and `md` tall; chips are `xxl * 2`, `xxl * 3`, and `xxl * 2` wide and `xl` tall; the eight lines are 0.92, 0.8, 0.7, 0.88, 0.55, 0.76, 0.64, and 0.4 wide and `sm` tall.
 - **First load of repo detail:** the skeleton fades out over 200 ms, then it is removed. Reduce motion removes it immediately.
@@ -336,9 +345,17 @@ Rules:
 {
   "@@locale": "en",
   "appTitle": "GitHub Client",
-  "@appTitle": {"description": "App name in the task switcher and the user list app bar."},
-  "userListTitle": "Users",
-  "@userListTitle": {"description": "App bar title on the user list screen."},
+  "@appTitle": {"description": "App name in the task switcher."},
+  "userListTitle": "People",
+  "@userListTitle": {"description": "Large title at the top of the user list screen."},
+  "userListGreetingMorning": "Good morning",
+  "@userListGreetingMorning": {"description": "Greeting above the user list title, 05:00 to 11:59."},
+  "userListGreetingAfternoon": "Good afternoon",
+  "@userListGreetingAfternoon": {"description": "Greeting above the user list title, 12:00 to 17:59."},
+  "userListGreetingEvening": "Good evening",
+  "@userListGreetingEvening": {"description": "Greeting above the user list title, 18:00 to 04:59."},
+  "userListAllUsers": "All users",
+  "@userListAllUsers": {"description": "Section heading above the rows of users."},
   "userListLoadError": "Couldn't load users. Check your connection and try again.",
   "@userListLoadError": {"description": "Error message when the user list fails to load."},
   "userListTileSemantics": "{login}, opens profile",
