@@ -142,6 +142,7 @@ Treat security as a requirement, not a later step. If a change touches any of th
 
 - **Secrets never go in the repo.** No API tokens, keys, passwords or signing files in code, commits, tests, CI logs or screenshots.
   - The GitHub token belongs in the BFF (server side). If the app ever needs a build-time value, pass it with `--dart-define-from-file` from a file that is in `.gitignore`.
+  - BFF: the token is read only from SSM by the Lambda; never in code, logs, responses or the app.
   - Keep `.env*`, `key.properties`, `*.jks`, `*.keystore`, `*.p12` and `*.mobileprovision` in `.gitignore`.
   - If a secret is ever committed, **stop immediately and tell the user**. The secret must be revoked and rotated; removing it in a later commit is not enough.
 - **Network:** HTTPS only. Never allow cleartext traffic (Android `usesCleartextTraffic`, iOS ATS exceptions). Set timeouts on every request. Never disable certificate checks, not even for debugging.
@@ -166,4 +167,12 @@ flutter test --coverage
 flutter test --coverage && bash tool/coverage_summary.sh
 flutter test integration_test
 dart run build_runner build --delete-conflicting-outputs
+
+# BFF, from bff/
+npm ci
+npm run lint
+npm run typecheck
+npm test
+sam validate --lint
+sam build
 ```
