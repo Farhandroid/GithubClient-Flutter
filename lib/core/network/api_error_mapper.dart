@@ -5,9 +5,13 @@ import 'package:github_client_flutter/core/network/api_failure.dart';
 
 /// Turns a Dio error into an [ApiFailure].
 ///
-/// A 403 or 429 is a rate limit only when `x-ratelimit-remaining` is `0`.
-/// The reset time comes from `x-ratelimit-reset` (Unix seconds, UTC).
-ApiFailure mapDioException(DioException error) {
+/// A 403 or 429 with `x-ratelimit-remaining: 0` uses `x-ratelimit-reset`.
+/// Otherwise a 403 or 429 with `retry-after` in seconds waits that long
+/// from [now]. An HTTP-date `retry-after` is not a rate limit.
+ApiFailure mapDioException(
+  DioException error, {
+  DateTime Function() now = DateTime.now,
+}) {
   if (_isNetwork(error.type)) {
     return const NetworkFailure();
   }
@@ -21,7 +25,7 @@ ApiFailure mapDioException(DioException error) {
     return const NotFoundFailure();
   }
   if (response != null && (status == 403 || status == 429)) {
-    final resetAt = _rateLimitReset(response);
+    final resetAt = _primaryReset(response) ?? _secondaryReset(response, now);
     if (resetAt != null) {
       return RateLimitedFailure(resetAt);
     }
@@ -46,7 +50,15 @@ bool _isNetwork(DioExceptionType type) {
       type == DioExceptionType.badCertificate;
 }
 
-DateTime? _rateLimitReset(Response<dynamic> response) {
+DateTime? _secondaryReset(Response<dynamic> response, DateTime Function() now) {
+  final seconds = int.tryParse(response.headers.value('retry-after') ?? '');
+  if (seconds == null || seconds < 0) {
+    return null;
+  }
+  return now().toUtc().add(Duration(seconds: seconds));
+}
+
+DateTime? _primaryReset(Response<dynamic> response) {
   final remaining = response.headers.value('x-ratelimit-remaining');
   if (remaining != '0') {
     return null;
