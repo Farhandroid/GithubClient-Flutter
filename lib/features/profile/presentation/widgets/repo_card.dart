@@ -85,7 +85,7 @@ final class RepoCard extends ConsumerWidget {
                           relativeUpdateLabel(
                             l10n,
                             repository.updatedAt,
-                            ref.watch(clockProvider),
+                            ref.watch(clockProvider)(),
                           ),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,

@@ -1,10 +1,11 @@
-/// Whole minutes until [resetAt], never less than 1.
+/// Whole minutes until [resetAt], rounded up.
 ///
-/// Truncates. A reset 90 seconds away is 1 minute.
+/// A reset 90 seconds away is 2 minutes. Zero means [resetAt] has passed.
 int minutesUntilReset(DateTime resetAt, DateTime now) {
-  final minutes = resetAt.difference(now).inMinutes;
-  if (minutes < 1) {
-    return 1;
+  final remaining = resetAt.difference(now).inMicroseconds;
+  if (remaining <= 0) {
+    return 0;
   }
-  return minutes;
+  const minute = 60 * 1000 * 1000;
+  return (remaining + minute - 1) ~/ minute;
 }
