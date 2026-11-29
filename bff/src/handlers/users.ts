@@ -1,8 +1,9 @@
 import { githubApiBaseUrl } from '../config/constants';
 import type { Dependencies } from '../dependencies';
-import { getCached, rateLimitResponseHeaders } from '../github/client';
+import { getCached } from '../github/client';
 import { trimUsers } from '../github/map_users';
 import {
+  githubFailureOutcome,
   invalidRequest,
   jsonResponse,
   upstreamFailure,
@@ -21,7 +22,7 @@ export async function users(
 
   const token = await readToken(dependencies);
   if (token === undefined) {
-    return upstreamFailure('users');
+    return upstreamFailure('users', undefined, 'token_unavailable');
   }
 
   const url = new URL('/users', githubApiBaseUrl);
@@ -44,25 +45,7 @@ export async function users(
       response: jsonResponse(200, result.body),
     };
   }
-  if (result.kind === 'not_found') {
-    return {
-      route: 'users',
-      status: 404,
-      response: jsonResponse(404, { error: 'not_found' }),
-    };
-  }
-  if (result.kind === 'rate_limited') {
-    return {
-      route: 'users',
-      status: 429,
-      response: jsonResponse(
-        429,
-        { error: 'rate_limited' },
-        rateLimitResponseHeaders(result.headers),
-      ),
-    };
-  }
-  return upstreamFailure('users');
+  return githubFailureOutcome('users', result);
 }
 
 async function readToken(

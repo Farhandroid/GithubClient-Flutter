@@ -1,8 +1,9 @@
 import { githubApiBaseUrl } from '../config/constants';
 import type { Dependencies } from '../dependencies';
-import { getCached, rateLimitResponseHeaders } from '../github/client';
+import { getCached } from '../github/client';
 import { trimProfile, trimRepositories } from '../github/map_profile';
 import {
+  githubFailureOutcome,
   invalidRequest,
   jsonResponse,
   upstreamFailure,
@@ -22,7 +23,7 @@ export async function profile(
   try {
     token = await dependencies.loadToken();
   } catch {
-    return upstreamFailure('profile', login);
+    return upstreamFailure('profile', login, 'token_unavailable');
   }
 
   const profileUrl = new URL(
@@ -57,30 +58,19 @@ export async function profile(
     (result) => result.kind === 'rate_limited',
   );
   if (rateLimited?.kind === 'rate_limited') {
-    return {
-      route: 'profile',
-      status: 429,
-      login,
-      response: jsonResponse(
-        429,
-        { error: 'rate_limited' },
-        rateLimitResponseHeaders(rateLimited.headers),
-      ),
-    };
+    return githubFailureOutcome('profile', rateLimited, login);
   }
-  if (
-    profileResult.kind === 'not_found' ||
-    repositoryResult.kind === 'not_found'
-  ) {
-    return {
-      route: 'profile',
-      status: 404,
-      login,
-      response: jsonResponse(404, { error: 'not_found' }),
-    };
+  const notFound = [profileResult, repositoryResult].find(
+    (result) => result.kind === 'not_found',
+  );
+  if (notFound?.kind === 'not_found') {
+    return githubFailureOutcome('profile', notFound, login);
   }
-  if (profileResult.kind !== 'ok' || repositoryResult.kind !== 'ok') {
-    return upstreamFailure('profile', login);
+  if (profileResult.kind !== 'ok') {
+    return githubFailureOutcome('profile', profileResult, login);
+  }
+  if (repositoryResult.kind !== 'ok') {
+    return githubFailureOutcome('profile', repositoryResult, login);
   }
 
   return {

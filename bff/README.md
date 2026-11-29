@@ -49,8 +49,42 @@ sam build
 sam deploy --guided --profile github-client --region ap-northeast-1
 ```
 
-`sam deploy --guided` writes `samconfig.toml` next to the template. That file stays out of git. The template is region-agnostic. `ap-northeast-1` is only the region you pass to the deploy command.
+`samconfig.toml` is committed. It stores the stack name, region, profile, and parameter name. It does not store the token. A later deploy can use:
+
+```bash
+sam build && sam deploy --profile github-client
+```
+
+`confirm_changeset` is true, so that command still asks before it applies a change. The template is region-agnostic. `ap-northeast-1` comes from `samconfig.toml`.
 
 The stack output `ApiUrl` is the base URL. The app reads it from `env/bff.json` as `BFF_BASE_URL`.
 
 The default parameter name is `/github-client/github-token`. A customer-managed KMS key for that parameter would also need `kms:Decrypt`. This template does not grant that. The AWS-managed SSM key needs no extra permission.
+
+## Operations
+
+Read the Lambda logs:
+
+```bash
+aws logs tail /aws/lambda/github-client-bff-bff --follow \
+  --profile github-client \
+  --region ap-northeast-1
+```
+
+A success line has `route`, `status`, and `durationMs`. A profile line also has `login`. A failure line adds `reason` from this set:
+
+| Reason | Meaning |
+| --- | --- |
+| `invalid_request` | The login or `since` failed validation. GitHub was not called. |
+| `not_found` | The path or method is unknown, or GitHub returned 404. |
+| `rate_limited` | GitHub rate-limited the token. |
+| `token_unavailable` | SSM did not return a token. The parameter name or the value is missing. |
+| `github_unauthorized` | GitHub returned 401. The token is rejected. |
+| `github_timeout` | The GitHub call exceeded 8 seconds or was aborted. |
+| `github_redirect` | GitHub redirected. The redirect was not followed. |
+| `github_status` | GitHub returned another status. `githubStatus` is that number when one exists. |
+| `github_bad_body` | GitHub returned a body this BFF could not parse, or an unexpected error was swallowed so its text could not leak. |
+
+The log never includes the token, request headers, or the GitHub response body.
+
+To rotate the token, update the same SSM parameter. The Lambda keeps the old value in memory for up to 5 minutes, then reads the new one. The token expires on 2027-02-27.
