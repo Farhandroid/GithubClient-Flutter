@@ -258,6 +258,12 @@ void main() {
     expect(platform.controller?.goBackCount, 1);
     expect(find.byType(RepoDetailScreen), findsOneWidget);
 
+    final context = tester.element(find.byType(RepoDetailScreen));
+    Navigator.of(context).maybePop();
+    await tester.pump();
+    expect(platform.controller?.goBackCount, 2);
+    expect(find.byType(RepoDetailScreen), findsOneWidget);
+
     platform.controller!.canGoBackValue = false;
     platform.delegate!.onPageFinished!.call(
       'https://github.com/octocat/Hello-World',

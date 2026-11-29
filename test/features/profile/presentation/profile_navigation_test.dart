@@ -91,9 +91,14 @@ void main() {
     await tester.tap(find.text('mojombo'));
     await tester.pump();
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(ProfileScreen), findsOneWidget);
     expect(find.text('god'), findsOneWidget);
+    await tester.tap(find.byType(RepoCard));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(RepoDetailScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -133,6 +138,10 @@ void main() {
         ),
       ],
     );
+    tester.view
+      ..physicalSize = const Size(1280, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
       ProviderScope(
