@@ -155,7 +155,7 @@ void main() {
     now = now.add(const Duration(minutes: 1));
     await tester.pump(const Duration(minutes: 1));
 
-    expect(find.text(l10n.stateRateLimitMessage(0)), findsOneWidget);
+    expect(find.text(l10n.stateRateLimitReady), findsOneWidget);
     expect(
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
       isNotNull,
@@ -487,7 +487,7 @@ void main() {
 
     now = now.add(const Duration(minutes: 1));
     await tester.pump(const Duration(minutes: 1));
-    expect(find.text(l10n.stateRateLimitMessage(0)), findsOneWidget);
+    expect(find.text(l10n.stateRateLimitReady), findsOneWidget);
     expect(
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
       isNotNull,
