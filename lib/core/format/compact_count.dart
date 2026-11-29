@@ -9,7 +9,7 @@ String compactCount(int count) {
   if (value < 1000000) {
     return _scaled(count, value, 1000, 'k');
   }
-  return _scaled(count, value, 1000000, 'm');
+  return _scaled(count, value, 1000000, 'M');
 }
 
 String _scaled(int count, int value, int unit, String suffix) {
