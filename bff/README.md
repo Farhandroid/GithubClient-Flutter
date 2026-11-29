@@ -57,7 +57,7 @@ sam build && sam deploy --profile github-client
 
 `confirm_changeset` is true, so that command still asks before it applies a change. The template is region-agnostic. `ap-northeast-1` comes from `samconfig.toml`.
 
-The stack output `ApiUrl` is the base URL. The app reads it from `env/bff.json` as `BFF_BASE_URL`.
+The stack output `ApiUrl` is the base URL. The app has that URL built in at `lib/core/config/api_config.dart`. After a redeploy that changes the URL, update that constant.
 
 The default parameter name is `/github-client/github-token`. A customer-managed KMS key for that parameter would also need `kms:Decrypt`. This template does not grant that. The AWS-managed SSM key needs no extra permission.
 
@@ -79,11 +79,13 @@ A success line has `route`, `status`, and `durationMs`. A profile line also has 
 | `not_found` | The path or method is unknown, or GitHub returned 404. |
 | `rate_limited` | GitHub rate-limited the token. |
 | `token_unavailable` | SSM did not return a token. The parameter name or the value is missing. |
+| `internal_error` | An unexpected error was caught. The thrown text is not logged. |
 | `github_unauthorized` | GitHub returned 401. The token is rejected. |
 | `github_timeout` | The GitHub call exceeded 8 seconds or was aborted. |
+| `github_network` | The connection to GitHub failed. This is not a timeout or an abort. |
 | `github_redirect` | GitHub redirected. The redirect was not followed. |
-| `github_status` | GitHub returned another status. `githubStatus` is that number when one exists. |
-| `github_bad_body` | GitHub returned a body this BFF could not parse, or an unexpected error was swallowed so its text could not leak. |
+| `github_status` | GitHub returned another status. `githubStatus` is that HTTP status. |
+| `github_bad_body` | GitHub returned a body this BFF could not parse. |
 
 The log never includes the token, request headers, or the GitHub response body.
 

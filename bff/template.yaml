@@ -80,5 +80,5 @@ Resources:
 
 Outputs:
   ApiUrl:
-    Description: Base URL of the HTTP API. Put this in env/bff.json as BFF_BASE_URL.
+    Description: Base URL of the HTTP API. The app's lib/core/config/api_config.dart must match it.
     Value: !GetAtt BffApi.ApiEndpoint
