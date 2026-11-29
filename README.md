@@ -9,7 +9,7 @@ A Flutter port of my native Android [GithubClient](https://github.com/Farhandroi
 - User list with infinite scroll. The next page loads when the remaining scroll distance is at most one screen, using `next_since` from the BFF.
 - Profile screen. Forks are hidden. The remaining repositories are sorted by last update, newest first. The BFF returns at most 100 repositories.
 - Repository detail in a WebView. `https://github.com` stays in the WebView. Other `https` links open in the browser. Any other URL is blocked.
-- Loading skeletons use a shimmer.
+- Loading skeletons use a shimmer, which stops when the platform asks to reduce motion.
 - A rate limit shows a countdown and can be retried when the reset time has passed.
 - Light and dark themes follow the platform brightness.
 - Layouts change with the window width: compact below 600, medium from 600 to below 840, and expanded from 840. The user list is two columns from 840. The profile header sits beside the repositories from 840.
@@ -62,7 +62,7 @@ The Android app's libraries are in [Farhandroid/GithubClient `gradle/libs.versio
 
 ## BFF
 
-The app does not hold a GitHub token. The Lambda reads the token from SSM and calls GitHub with it. GitHub's published REST limits are 5,000 requests an hour for a token and 60 an hour for an IP with no token. Those numbers are GitHub's, not settings in this repo.
+The app does not hold a GitHub token. The Lambda reads the token from SSM and calls GitHub with it. GitHub's published REST limits are 5,000 requests an hour for a token and 60 an hour for an IP with no token ([GitHub docs](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)). Those numbers are GitHub's, not settings in this repo.
 
 The profile screen needs the user and that user's repositories. The app makes one request, `GET /users/{login}/profile`. The Lambda calls GitHub twice and returns one JSON object. User and repository JSON keep only the fields the app shows.
 
@@ -139,7 +139,7 @@ The layout, color, type, and accessibility rules are in [docs/design_system.md](
 
 ## How it was built
 
-AI agents work in this repo under [AGENTS.md](AGENTS.md). Those rules require clean architecture, tests for every change, no decision without approval, small numbered pull requests, a self-review before every push, and the security rules above. [docs/pull_request_template.md](docs/pull_request_template.md) asks for coverage numbers and for each decision to be checked against the code. A person reviews every pull request before it is merged.
+AI agents work in this repo under [AGENTS.md](AGENTS.md). Those rules require clean architecture, tests for every change, no decision without approval, small numbered pull requests, a self-review before every push, and the security rules above. Each pull request description lists the changes, how to test, checks, test coverage, downsides and risks, and every decision made, each checked against the code. I review and merge every pull request. The ruleset on develop and main requires a pull request and a passing analyze_and_test check.
 
 ## Getting started
 
@@ -162,4 +162,5 @@ Not built yet:
 - Screenshots: Android and iOS, light and dark, for the user list, profile, and repository detail.
 - An AI profile summary from the BFF, using Amazon Bedrock.
 - An offline cache of users and repositories.
-- CI deploys with GitHub OIDC, so GitHub Actions still has no long-lived AWS keys.
+- A deploy permission set narrower than AdministratorAccess.
+- CI deploys with GitHub OIDC, so GitHub Actions can deploy without long-lived AWS keys.
