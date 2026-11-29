@@ -1,5 +1,5 @@
 name: github_client_flutter
-description: "A new Flutter project."
+description: "A Flutter port of my native Android GithubClient app, with an AWS Lambda BFF, clean architecture, Riverpod and an accessibility-first design system."
 publish_to: 'none'
 version: 0.1.0+1
 
