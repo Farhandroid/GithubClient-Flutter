@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:github_client_flutter/app/router/app_routes.dart';
 import 'package:github_client_flutter/app/theme/app_breakpoints.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
@@ -159,10 +160,13 @@ final class _UserListState extends State<_UserList> {
                     ? UserListTile(
                         user: users[index * columns + column],
                         onTap: () {
-                          final login = Uri.encodeComponent(
-                            users[index * columns + column].login,
+                          unawaited(
+                            context.push(
+                              AppRoutes.profilePath(
+                                users[index * columns + column].login,
+                              ),
+                            ),
                           );
-                          unawaited(context.push('/users/$login'));
                         },
                       )
                     : const SizedBox.shrink(),

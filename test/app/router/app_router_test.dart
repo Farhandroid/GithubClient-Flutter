@@ -10,6 +10,12 @@ void main() {
     expect(AppRoutes.userProfile, '/users/:login');
   });
 
+  test('profilePath encodes the login', () {
+    expect(AppRoutes.profilePath('mojombo'), '/users/mojombo');
+    expect(AppRoutes.profilePath('mojo/mbo'), '/users/mojo%2Fmbo');
+    expect(AppRoutes.profilePath('a b'), '/users/a%20b');
+  });
+
   test('router provider starts at the user list', () {
     final container = ProviderContainer.test();
 
