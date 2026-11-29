@@ -1,0 +1,84 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Public HTTP API in front of GitHub. The token stays in SSM.
+
+Parameters:
+  GithubTokenParameterName:
+    Type: String
+    Default: /github-client/github-token
+    AllowedPattern: ^/.+
+    Description: SSM SecureString name. Must start with a slash.
+
+Resources:
+  BffApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 5
+        ThrottlingBurstLimit: 10
+
+  # The function name is fixed so the log group can exist before the first invoke.
+  BffFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${AWS::StackName}-bff
+      RetentionInDays: 7
+
+  BffFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: BffFunctionLogGroup
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: false
+        Target: es2022
+        Sourcemap: false
+        Format: cjs
+        EntryPoints:
+          - src/index.ts
+        External: []
+    Properties:
+      FunctionName: !Sub ${AWS::StackName}-bff
+      CodeUri: .
+      Handler: index.handler
+      Runtime: nodejs22.x
+      Architectures:
+        - arm64
+      MemorySize: 256
+      Timeout: 10
+      Environment:
+        Variables:
+          GITHUB_TOKEN_PARAMETER_NAME: !Ref GithubTokenParameterName
+      Policies:
+        # SSMParameterReadPolicy also allows DescribeParameters on "*" and
+        # GetParametersByPath. This role can only read the one token parameter.
+        - Statement:
+            - Effect: Allow
+              Action:
+                - ssm:GetParameter
+              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GithubTokenParameterName}
+      Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BffApi
+            Method: GET
+            Path: /health
+        Users:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BffApi
+            Method: GET
+            Path: /users
+        Profile:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BffApi
+            Method: GET
+            Path: /users/{login}/profile
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the HTTP API. Put this in env/bff.json as BFF_BASE_URL.
+    Value: !GetAtt BffApi.ApiEndpoint
