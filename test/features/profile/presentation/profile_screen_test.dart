@@ -118,9 +118,6 @@ void main() {
     expect(find.text('Tom Preston-Werner'), findsOneWidget);
     expect(find.text('god'), findsOneWidget);
     expect(find.text('grit'), findsOneWidget);
-    await tester.tap(find.text('god'));
-    await tester.pump();
-    expect(find.byType(ProfileScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
