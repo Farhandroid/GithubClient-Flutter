@@ -6,6 +6,8 @@
   "@userListTitle": {"description": "App bar title on the user list screen."},
   "userListLoadError": "Couldn't load users. Check your connection and try again.",
   "@userListLoadError": {"description": "Error message when the user list fails to load."},
+  "userListEmpty": "No users to show.",
+  "@userListEmpty": {"description": "Empty state on the user list screen."},
   "userListTileSemantics": "{login}, opens profile",
   "@userListTileSemantics": {"description": "Screen reader label for a user row.", "placeholders": {"login": {"type": "String"}}},
   "profileLoadError": "Couldn't load this profile. Try again.",
