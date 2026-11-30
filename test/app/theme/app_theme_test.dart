@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/app/app.dart';
 import 'package:github_client_flutter/app/theme/app_color_schemes.dart';
 import 'package:github_client_flutter/app/theme/app_colors.dart';
+import 'package:github_client_flutter/app/theme/app_fonts.dart';
 import 'package:github_client_flutter/app/theme/app_radius.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
@@ -70,12 +71,18 @@ void _expectComponentTheme(
   expect(theme.appBarTheme.scrolledUnderElevation, 0);
   expect(theme.appBarTheme.centerTitle, isFalse);
 
-  expect(theme.cardTheme.color, scheme.surfaceContainer);
+  expect(theme.cardTheme.color, scheme.surfaceContainerLow);
   expect(theme.cardTheme.elevation, 0);
   expect(theme.cardTheme.margin, EdgeInsets.zero);
+  expect(theme.cardTheme.clipBehavior, Clip.antiAlias);
   final cardShape = theme.cardTheme.shape! as RoundedRectangleBorder;
-  expect(cardShape.side.color, scheme.outlineVariant);
-  expect(cardShape.borderRadius, BorderRadius.circular(AppRadius.md));
+  expect(cardShape.side, BorderSide.none);
+  expect(cardShape.borderRadius, BorderRadius.circular(AppRadius.lg));
+
+  expect(theme.textTheme.bodyMedium?.fontFamily, AppFonts.sans);
+  expect(theme.textTheme.titleMedium?.fontSize, 17);
+  expect(theme.appBarTheme.titleTextStyle?.fontSize, 17);
+  expect(theme.appBarTheme.titleTextStyle?.color, scheme.onSurface);
 
   const states = <WidgetState>{};
   expect(
@@ -105,8 +112,8 @@ void _expectComponentTheme(
     theme.chipTheme.labelStyle?.fontSize,
     theme.textTheme.labelMedium?.fontSize,
   );
-  final chipShape = theme.chipTheme.shape! as RoundedRectangleBorder;
-  expect(chipShape.borderRadius, BorderRadius.circular(AppRadius.sm));
+  expect(theme.chipTheme.shape, const StadiumBorder());
+  expect(theme.chipTheme.side, BorderSide.none);
 
   expect(theme.dividerTheme.color, scheme.outlineVariant);
   expect(theme.dividerTheme.thickness, 1);
