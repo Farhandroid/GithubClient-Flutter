@@ -7,11 +7,33 @@ import 'package:github_client_flutter/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Greeting for the time of day above the large "People" title.
-final class UserListHeader extends ConsumerWidget {
+///
+/// Reads the clock again when the app returns to the foreground, so a list
+/// opened in the morning does not still say "Good morning" in the evening.
+final class UserListHeader extends ConsumerStatefulWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<UserListHeader> createState() => _UserListHeaderState();
+}
+
+final class _UserListHeaderState extends ConsumerState<UserListHeader> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final period = PartOfDay.of(ref.watch(clockProvider)());
 

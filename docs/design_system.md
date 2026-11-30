@@ -234,7 +234,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 
 - No app bar. `Scaffold` → `PageBackdrop` (Night glow top-end) → `SafeArea(bottom: false)` → one `CustomScrollView` (key `PageStorageKey('user-list')`) that scrolls the header with the rows.
 - **Header** (`UserListHeader`): greeting in `bodySmall` / `onSurfaceVariant`, gap `xs`, then `userListTitle` ("People") in `headlineMedium` / `onSurface`, marked as a heading, max 2 lines. Top padding `xl`.
-- **Greeting** follows the injected `clockProvider`: `PartOfDay.of(now)` (`lib/core/format/part_of_day.dart`) is morning 05:00–11:59, afternoon 12:00–17:59, evening otherwise. It updates on the next rebuild, not on a timer.
+- **Greeting** follows the injected `clockProvider`: `PartOfDay.of(now)` (`lib/core/format/part_of_day.dart`) is morning 05:00–11:59, afternoon 12:00–17:59, evening otherwise. It reads the clock again when the app returns to the foreground (`AppLifecycleListener.onResume`), not on a timer, so it can be stale only while the app stays open across 05:00, 12:00 or 18:00.
 - **Section heading** `userListAllUsers` ("All users") in `titleMedium`, marked as a heading, `xxl` above and `lg` below. Shown with rows and with the loading skeleton, not with the empty or error message.
 - Rows are `UserListTile`s with `sm` between rows (and between the two columns on expanded). Rows scroll under the home indicator; the bottom padding is `xl` plus the bottom safe-area inset, so the last row stops above it.
 - Loading, empty and error states keep the header; the skeleton or `StateMessage` follows it at its natural height (not `SliverFillRemaining`, whose intrinsic sizing overflowed at 200% text).
