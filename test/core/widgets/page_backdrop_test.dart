@@ -121,9 +121,9 @@ void main() {
     );
   });
 
-  for (final (name, mode, expected) in [
-    ('day', ThemeMode.light, SystemUiOverlayStyle.dark),
-    ('night', ThemeMode.dark, SystemUiOverlayStyle.light),
+  for (final (name, mode, icons) in [
+    ('day', ThemeMode.light, Brightness.dark),
+    ('night', ThemeMode.dark, Brightness.light),
   ]) {
     testWidgets('$name keeps the status bar icons readable', (tester) async {
       await tester.pumpApp(
@@ -137,7 +137,9 @@ void main() {
           matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
         ),
       );
-      expect(region.value, expected);
+      expect(region.value.statusBarIconBrightness, icons);
+      expect(region.value.systemNavigationBarColor, isNull);
+      expect(region.value.systemNavigationBarIconBrightness, isNull);
     });
   }
 }

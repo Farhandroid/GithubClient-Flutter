@@ -223,6 +223,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 - **Day:** `LinearGradient` top → bottom from `AppColors.backdropTint` to `surface`.
 - **Night:** a `RadialGradient` disc of `AppSizes.glowSize` from `backdropTint` to transparent, placed at `glowAlignment` (default `AlignmentDirectional.topEnd`; the profile uses `Alignment.topCenter`, behind the avatar).
 - Decorative: wrapped in `IgnorePointer` and `ExcludeSemantics`. No blur.
+- Sets the status bar icons only (dark in Day, light in Night). The navigation bar keeps its own style.
 - Screens that use it have no app bar, so it sets the status bar style through `AnnotatedRegion<SystemUiOverlayStyle>`: `dark` icons on Day, `light` icons on Night.
 
 ### SurfaceCard
