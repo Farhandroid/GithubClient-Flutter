@@ -98,4 +98,45 @@ void main() {
       ),
     );
   });
+
+  for (final (name, mode) in [
+    ('day', ThemeMode.light),
+    ('night', ThemeMode.dark),
+  ]) {
+    testWidgets('$name fits portrait and landscape at 200% text', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(tester.view.reset);
+
+      for (final size in const [Size(360, 640), Size(915, 412)]) {
+        tester.view
+          ..physicalSize = size
+          ..devicePixelRatio = 1;
+        await tester.pumpApp(
+          Scaffold(
+            body: Center(
+              child: Semantics(
+                button: true,
+                label: 'content',
+                child: SurfaceCard(
+                  onTap: () {},
+                  padding: const EdgeInsets.all(16),
+                  child: const Text('content'),
+                ),
+              ),
+            ),
+          ),
+          themeMode: mode,
+        );
+
+        expect(tester.takeException(), isNull);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+      }
+    });
+  }
 }

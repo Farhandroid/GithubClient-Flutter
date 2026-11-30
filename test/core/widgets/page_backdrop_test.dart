@@ -86,21 +86,18 @@ void main() {
   testWidgets('backdrop is decorative: no semantics, no hits, fixed height', (
     tester,
   ) async {
-    var taps = 0;
     await tester.pumpApp(
-      Scaffold(
-        body: PageBackdrop(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => taps++,
-            child: const SizedBox.expand(),
-          ),
-        ),
-      ),
+      const Scaffold(body: PageBackdrop(child: SizedBox.expand())),
     );
 
-    await tester.tapAt(const Offset(20, 20));
-    expect(taps, 1);
+    final band = tester.renderObject(
+      find.descendant(
+        of: find.byType(PageBackdrop),
+        matching: find.byType(DecoratedBox),
+      ),
+    );
+    final hits = tester.hitTestOnBinding(const Offset(20, 20));
+    expect(hits.path.where((entry) => entry.target == band), isEmpty);
     expect(
       find.descendant(
         of: find.byType(PageBackdrop),
@@ -121,9 +118,65 @@ void main() {
     );
   });
 
-  for (final (name, mode, expected) in [
-    ('day', ThemeMode.light, SystemUiOverlayStyle.dark),
-    ('night', ThemeMode.dark, SystemUiOverlayStyle.light),
+  testWidgets('night glow follows the text direction', (tester) async {
+    await tester.pumpApp(
+      const Scaffold(
+        body: Directionality(
+          textDirection: TextDirection.rtl,
+          child: PageBackdrop(child: SizedBox.expand()),
+        ),
+      ),
+      themeMode: ThemeMode.dark,
+    );
+
+    final glow = tester.getRect(
+      find
+          .ancestor(
+            of: find.descendant(
+              of: find.byType(PageBackdrop),
+              matching: find.byType(DecoratedBox),
+            ),
+            matching: find.byType(SizedBox),
+          )
+          .first,
+    );
+    expect(glow.left, 0);
+  });
+
+  for (final (name, mode) in [
+    ('day', ThemeMode.light),
+    ('night', ThemeMode.dark),
+  ]) {
+    testWidgets('$name fits portrait and landscape at 200% text', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(tester.view.reset);
+
+      for (final size in const [Size(360, 640), Size(915, 412)]) {
+        tester.view
+          ..physicalSize = size
+          ..devicePixelRatio = 1;
+        await tester.pumpApp(
+          const Scaffold(
+            body: PageBackdrop(child: Center(child: Text('content'))),
+          ),
+          themeMode: mode,
+        );
+
+        expect(tester.takeException(), isNull);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+      }
+    });
+  }
+
+  for (final (name, mode, icons) in [
+    ('day', ThemeMode.light, Brightness.dark),
+    ('night', ThemeMode.dark, Brightness.light),
   ]) {
     testWidgets('$name keeps the status bar icons readable', (tester) async {
       await tester.pumpApp(
@@ -137,7 +190,9 @@ void main() {
           matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
         ),
       );
-      expect(region.value, expected);
+      expect(region.value.statusBarIconBrightness, icons);
+      expect(region.value.systemNavigationBarColor, isNull);
+      expect(region.value.systemNavigationBarIconBrightness, isNull);
     });
   }
 }

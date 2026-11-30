@@ -35,6 +35,36 @@ void main() {
     });
   }
 
+  testWidgets('reads the clock again when the app resumes', (tester) async {
+    var now = DateTime(2026, 11, 30, 11, 50);
+    await tester.pumpApp(
+      const Scaffold(body: UserListHeader()),
+      overrides: [clockProvider.overrideWithValue(() => now)],
+    );
+    expect(find.text(l10n.userListGreetingMorning), findsOneWidget);
+
+    void moveTo(List<AppLifecycleState> states) {
+      states.forEach(tester.binding.handleAppLifecycleStateChanged);
+    }
+
+    now = DateTime(2026, 11, 30, 13);
+    moveTo(const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]);
+    await tester.pump();
+    expect(find.text(l10n.userListGreetingMorning), findsOneWidget);
+
+    moveTo(const [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]);
+    await tester.pump();
+    expect(find.text(l10n.userListGreetingAfternoon), findsOneWidget);
+  });
+
   testWidgets('the title is a heading for screen readers', (tester) async {
     await pumpHeader(tester, DateTime(2026, 11, 30, 9));
 

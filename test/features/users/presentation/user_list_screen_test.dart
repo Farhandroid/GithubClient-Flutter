@@ -139,8 +139,12 @@ void main() {
   });
 
   testWidgets('the last row clears the home indicator', (tester) async {
+    final manyUsers = [
+      for (var id = 1; id <= 20; id++)
+        User(id: id, login: 'user$id', avatarUrl: 'https://example.com/$id'),
+    ];
     when(() => repository.getUsers(since: any(named: 'since')))
-        .thenAnswer((_) async => const UserPage(users: users, nextSince: null));
+        .thenAnswer((_) async => UserPage(users: manyUsers, nextSince: null));
     tester.view
       ..physicalSize = const Size(402, 874)
       ..devicePixelRatio = 1
@@ -152,9 +156,17 @@ void main() {
 
     expect(tester.widget<SafeArea>(find.byType(SafeArea)).bottom, isFalse);
     final scrollable = find.byType(Scrollable);
-    await tester.drag(scrollable, const Offset(0, -2000));
+    await tester.drag(scrollable, const Offset(0, -4000));
     await tester.pump();
-    final lastRow = tester.getRect(find.text('defunkt'));
+    final position = tester.state<ScrollableState>(scrollable).position;
+    expect(position.pixels, greaterThan(0));
+    expect(position.pixels, position.maxScrollExtent);
+    final lastRow = tester.getRect(
+      find.ancestor(
+        of: find.text('user20'),
+        matching: find.byType(UserListTile),
+      ),
+    );
     expect(lastRow.bottom, lessThanOrEqualTo(874 - 34));
   });
 
@@ -283,6 +295,34 @@ void main() {
 
     expect(find.text('mojombo'), findsOneWidget);
     expect(find.byType(RateLimitRecovery), findsNothing);
+  });
+
+  testWidgets('keeps the header while loading and when rate limited', (
+    tester,
+  ) async {
+    final pending = Completer<UserPage>();
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) => pending.future);
+    await pumpScreen(tester);
+
+    expect(find.byType(UserListHeader), findsOneWidget);
+    expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+
+    final now = DateTime.utc(2026, 6, 15, 12);
+    when(() => repository.getUsers(since: any(named: 'since')))
+        .thenAnswer((_) async {
+          throw RateLimitedFailure(now.add(const Duration(minutes: 5)));
+        });
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpApp(
+      const UserListScreen(),
+      overrides: [...overrides(), clockProvider.overrideWithValue(() => now)],
+    );
+    await tester.pump();
+
+    expect(find.byType(UserListHeader), findsOneWidget);
+    expect(find.byType(RateLimitRecovery), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('cancels the rate-limit timer when the screen is disposed', (

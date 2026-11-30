@@ -20,9 +20,13 @@ final class UserListTile extends StatelessWidget {
         ? user.login
         : context.l10n.userListTileSemantics(user.login);
 
+    // The card's InkWell is inside ExcludeSemantics, so the tap action is
+    // given to this node; without it a screen reader announces a button
+    // that cannot be activated.
     return Semantics(
       button: onTap != null,
       label: label,
+      onTap: onTap,
       child: ExcludeSemantics(
         child: SurfaceCard(
           onTap: onTap,

@@ -10,7 +10,7 @@ The look is **Night + Day**: one layout, two themes. Night is blue-black with a 
 2. **Only real features.** Screens show what the app does: the user list, the profile (stats and repositories sorted by last update) and the repository page. No search, sharing, location or other placeholders.
 3. **Accessible by default.** Text contrast ≥ 4.5:1 in both themes, icons and control borders ≥ 3:1. Tap targets ≥ 48×48. Layouts survive 200% text scale.
 4. **Same app everywhere.** Night and Day, portrait and landscape, phone and tablet. Nothing breaks, nothing refetches.
-5. **Cheap to draw.** Depth comes from tonal surfaces, one soft shadow and plain gradients. Nothing is blurred at runtime.
+5. **Cheap to draw.** Depth comes from tonal surfaces, one soft shadow and plain gradients. The card shadow is the only blur; there is no `BackdropFilter` or image blur.
 
 ## 2. Where the theme lives
 
@@ -201,7 +201,6 @@ Set these in `AppTheme` so widgets don't style themselves:
 - `listTileTheme`: `minVerticalPadding: AppSpacing.md`, `contentPadding: EdgeInsets.symmetric(horizontal: AppSpacing.lg)`
 - `materialTapTargetSize: MaterialTapTargetSize.padded`
 
-
 ## 7. Layout, orientation and devices
 
 | Width | WindowSizeClass | User list | Profile |
@@ -223,8 +222,8 @@ Set these in `AppTheme` so widgets don't style themselves:
 - Wraps a screen body: `PageBackdrop(child: ..., glowAlignment: ...)`. The band is `AppSizes.backdropHeight` tall, pinned to the top, and stays put while content scrolls.
 - **Day:** `LinearGradient` top → bottom from `AppColors.backdropTint` to `surface`.
 - **Night:** a `RadialGradient` disc of `AppSizes.glowSize` from `backdropTint` to transparent, placed at `glowAlignment` (default `AlignmentDirectional.topEnd`; the profile uses `Alignment.topCenter`, behind the avatar).
-- Decorative: wrapped in `IgnorePointer` and `ExcludeSemantics`. No blur.
-- Screens that use it have no app bar, so it sets the status bar style through `AnnotatedRegion<SystemUiOverlayStyle>`: `dark` icons on Day, `light` icons on Night.
+- Decorative: wrapped in `IgnorePointer` and `ExcludeSemantics`. Plain gradients, no blur.
+- Screens that use it have no app bar, so it sets the status bar style through `AnnotatedRegion<SystemUiOverlayStyle>`: dark icons on Day, light icons on Night. It sets only the status bar fields; the navigation bar keeps its own style.
 
 ### SurfaceCard
 
@@ -232,12 +231,11 @@ Set these in `AppTheme` so widgets don't style themselves:
 - `Material` in `surfaceContainerLow`, clipped to `radius`, inside a `DecoratedBox` with `AppShadows.card(AppColors.cardShadow)`.
 - With `onTap` the content sits in an `InkWell` (ripple clipped to the corners); without it, nothing is tappable. Callers add `Semantics` for the whole card.
 
-
 ### User list screen
 
 - No app bar. `Scaffold` → `PageBackdrop` (Night glow top-end) → `SafeArea(bottom: false)` → one `CustomScrollView` (key `PageStorageKey('user-list')`) that scrolls the header with the rows.
 - **Header** (`UserListHeader`): greeting in `bodySmall` / `onSurfaceVariant`, gap `xs`, then `userListTitle` ("People") in `headlineMedium` / `onSurface`, marked as a heading, max 2 lines. Top padding `xl`.
-- **Greeting** follows the injected `clockProvider`: `PartOfDay.of(now)` (`lib/core/format/part_of_day.dart`) is morning 05:00–11:59, afternoon 12:00–17:59, evening otherwise. It updates on the next rebuild, not on a timer.
+- **Greeting** follows the injected `clockProvider`: `PartOfDay.of(now)` (`lib/core/format/part_of_day.dart`) is morning 05:00–11:59, afternoon 12:00–17:59, evening otherwise. It reads the clock again when the app returns to the foreground (`AppLifecycleListener.onResume`), not on a timer, so it can be stale only while the app stays open across 05:00, 12:00 or 18:00.
 - **Section heading** `userListAllUsers` ("All users") in `titleMedium`, marked as a heading, `xxl` above and `lg` below. Shown with rows and with the loading skeleton, not with the empty or error message.
 - Rows are `UserListTile`s with `sm` between rows (and between the two columns on expanded). Rows scroll under the home indicator; the bottom padding is `xl` plus the bottom safe-area inset, so the last row stops above it.
 - Loading, empty and error states keep the header; the skeleton or `StateMessage` follows it at its natural height (not `SliverFillRemaining`, whose intrinsic sizing overflowed at 200% text).
@@ -308,7 +306,7 @@ Every screen shows a shimmer skeleton while its first content loads. The skeleto
 
 | Screen | Skeleton |
 | --- | --- |
-| User list | header stays real; 6 card-shaped rows: avatar bone (`avatarList`, radius `sm`) + 1 line; 2 columns on expanded |
+| User list | header stays real; 6 rows laid out like `UserListTile` (no card surface): avatar bone (`avatarList`, radius `sm`) + 1 line; 2 columns on expanded |
 | User list, loading more | 1 skeleton row at the end of the list |
 | Profile | centered avatar bone (`avatarProfile`, radius `xl`), name and @login lines, one stats-card bone, repositories heading line, 4 row-shaped blocks; expanded: header left (1/3), rows right |
 | Repo detail (first load only) | title line, description line, 3 small chips, 8 text lines of varying width |

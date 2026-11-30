@@ -43,7 +43,7 @@ void main() {
 
     expect(
       tester.getSemantics(find.byType(UserListTile)),
-      isSemantics(label: user.login, isButton: false),
+      isSemantics(label: user.login, isButton: false, hasTapAction: false),
     );
     expect(find.byType(InkWell), findsNothing);
   });
@@ -62,10 +62,17 @@ void main() {
       isSemantics(
         label: l10n.userListTileSemantics(user.login),
         isButton: true,
+        hasTapAction: true,
       ),
     );
 
     await tester.tap(find.byType(UserListTile));
+    expect(tapped, isTrue);
+
+    tapped = false;
+    tester.semantics.tap(
+      find.semantics.byLabel(l10n.userListTileSemantics(user.login)),
+    );
     expect(tapped, isTrue);
   });
 
