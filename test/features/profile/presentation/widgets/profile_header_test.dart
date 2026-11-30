@@ -1,4 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/app/theme/app_radius.dart';
+import 'package:github_client_flutter/app/theme/app_sizes.dart';
+import 'package:github_client_flutter/app/theme/app_text_styles.dart';
+import 'package:github_client_flutter/app/theme/app_theme.dart';
+import 'package:github_client_flutter/core/widgets/surface_card.dart';
+import 'package:github_client_flutter/core/widgets/user_avatar.dart';
 import 'package:github_client_flutter/features/profile/domain/user_profile.dart';
 import 'package:github_client_flutter/features/profile/presentation/widgets/profile_header.dart';
 import 'package:github_client_flutter/features/users/presentation/user_avatar_cache_manager.dart';
@@ -38,6 +44,18 @@ void main() {
     expect(find.text('M'), findsOneWidget);
   });
 
+  testWidgets('the name is a heading for screen readers', (tester) async {
+    await tester.pumpApp(
+      const Scaffold(body: ProfileHeader(profile: profile)),
+      overrides: overrides,
+    );
+
+    expect(
+      tester.getSemantics(find.text('Tom Preston-Werner')),
+      isSemantics(label: 'Tom Preston-Werner', isHeader: true),
+    );
+  });
+
   testWidgets('uses the login when the name is missing', (tester) async {
     const unnamed = UserProfile(
       login: 'defunkt',
@@ -57,4 +75,96 @@ void main() {
     expect(find.text('@defunkt'), findsOneWidget);
     expect(find.text('GitHub cofounder.'), findsNothing);
   });
+
+  testWidgets('puts the three stats side by side in one card', (tester) async {
+    tester.view
+      ..physicalSize = const Size(412, 915)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpApp(
+      const Scaffold(body: ProfileHeader(profile: profile)),
+      overrides: overrides,
+    );
+
+    expect(tester.widget(find.byKey(profileStatsKey)), isA<SurfaceCard>());
+    expect(find.byType(VerticalDivider), findsNWidgets(2));
+    final followers = tester.getCenter(find.text('24k'));
+    final following = tester.getCenter(find.text('11'));
+    final repos = tester.getCenter(find.text('62'));
+    expect(followers.dy, following.dy);
+    expect(following.dy, repos.dy);
+    expect(followers.dx, lessThan(following.dx));
+    expect(following.dx, lessThan(repos.dx));
+    expect(find.text(l10n.profileStatFollowers), findsOneWidget);
+    expect(find.text(l10n.profileStatFollowing), findsOneWidget);
+    expect(find.text(l10n.profileStatRepositories), findsOneWidget);
+    expect(find.bySemanticsLabel(l10n.profileFollowing(11)), findsOneWidget);
+    expect(find.bySemanticsLabel(l10n.profileRepositories(62)), findsOneWidget);
+  });
+
+  testWidgets('stacks the stats when large text would not fit', (tester) async {
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpApp(
+      const Scaffold(
+        body: SingleChildScrollView(child: ProfileHeader(profile: profile)),
+      ),
+      overrides: overrides,
+    );
+
+    expect(find.byType(VerticalDivider), findsNothing);
+    final followers = tester.getCenter(find.text('24k'));
+    final following = tester.getCenter(find.text('11'));
+    expect(following.dy, greaterThan(followers.dy));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (name, mode, theme) in [
+    ('day', ThemeMode.light, AppTheme.light()),
+    ('night', ThemeMode.dark, AppTheme.dark()),
+  ]) {
+    testWidgets('$name header is centered with a rounded, ringed avatar', (
+      tester,
+    ) async {
+      await tester.pumpApp(
+        const Scaffold(
+          body: SingleChildScrollView(child: ProfileHeader(profile: profile)),
+        ),
+        overrides: overrides,
+        themeMode: mode,
+      );
+
+      final avatar = tester.widget<UserAvatar>(find.byType(UserAvatar));
+      expect(avatar.radius, AppRadius.xl);
+      expect(avatar.size, AppSizes.avatarProfile);
+      final ring =
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .ancestor(
+                          of: find.byType(UserAvatar),
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(ring.color, theme.colorScheme.surfaceContainerLow);
+      expect(
+        tester.widget<Text>(find.text('Tom Preston-Werner')).textAlign,
+        TextAlign.center,
+      );
+      final number = tester.widget<Text>(find.text('24k'));
+      expect(
+        number.style?.fontFamily,
+        theme.extension<AppTextStyles>()!.statValue.fontFamily,
+      );
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+    });
+  }
 }

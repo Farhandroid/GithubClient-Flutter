@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:github_client_flutter/app/theme/app_colors.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
+import 'package:github_client_flutter/app/theme/app_text_styles.dart';
 import 'package:github_client_flutter/core/clock.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
 import 'package:github_client_flutter/core/format/compact_count.dart';
@@ -10,11 +11,22 @@ import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// One repository row inside the profile's grouped repositories card. The
+/// group draws the surface and shadow; the row draws its content, its
+/// ripple (clipped to [borderRadius]) and, unless it is last, a divider.
 final class RepoCard extends ConsumerWidget {
-  const new({required this.repository, this.onTap, super.key});
+  const new({
+    required this.repository,
+    this.onTap,
+    this.borderRadius = BorderRadius.zero,
+    this.showDivider = false,
+    super.key,
+  });
 
   final Repository repository;
   final VoidCallback? onTap;
+  final BorderRadius borderRadius;
+  final bool showDivider;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,49 +35,78 @@ final class RepoCard extends ConsumerWidget {
     final l10n = context.l10n;
     final description = repository.description;
     final language = repository.language;
+    final metaStyle = theme.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Semantics(
-        button: onTap != null,
-        label: _semantics(l10n),
+    return Semantics(
+      button: onTap != null,
+      label: _semantics(l10n),
+      child: Material(
+        type: MaterialType.transparency,
         child: InkWell(
+          borderRadius: borderRadius,
           onTap: onTap,
           child: ExcludeSemantics(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: AppSizes.tapTarget),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      repository.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: scheme.primary,
-                      ),
+            child: Column(
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: AppSizes.tapTarget,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                      vertical: AppSpacing.lg,
                     ),
-                    if (description != null && description.isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        description,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.md),
-                    Wrap(
-                      spacing: AppSpacing.md,
-                      runSpacing: AppSpacing.sm,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (language != null && language.isNotEmpty)
-                          Text(language, style: theme.textTheme.bodySmall),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                repository.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                              if (description != null &&
+                                  description.isNotEmpty) ...[
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  description,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: AppSpacing.sm),
+                              Wrap(
+                                spacing: AppSpacing.md,
+                                runSpacing: AppSpacing.xs,
+                                children: [
+                                  if (language != null && language.isNotEmpty)
+                                    Text(language, style: metaStyle),
+                                  Text(
+                                    relativeUpdateLabel(
+                                      l10n,
+                                      repository.updatedAt,
+                                      ref.watch(clockProvider)(),
+                                    ),
+                                    style: metaStyle,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -77,25 +118,22 @@ final class RepoCard extends ConsumerWidget {
                             const SizedBox(width: AppSpacing.xs),
                             Text(
                               compactCount(repository.stars),
-                              style: theme.textTheme.labelMedium,
+                              style: theme
+                                  .extension<AppTextStyles>()
+                                  ?.monoLabel,
                             ),
                           ],
                         ),
-                        Text(
-                          relativeUpdateLabel(
-                            l10n,
-                            repository.updatedAt,
-                            ref.watch(clockProvider)(),
-                          ),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
+                if (showDivider)
+                  const Divider(
+                    indent: AppSpacing.xl,
+                    endIndent: AppSpacing.xl,
+                  ),
+              ],
             ),
           ),
         ),

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/core/config/api_config.dart';
@@ -91,4 +93,42 @@ void main() {
       isA<BffProfileRepository>(),
     );
   });
+
+  for (final (count, mayHaveMore) in [(99, false), (100, true)]) {
+    test(
+      '$count repositories set mayHaveMoreRepositories to $mayHaveMore',
+      () async {
+        final adapter = FakeHttpClientAdapter((options) async {
+          return jsonBody(
+            jsonEncode({
+              'profile': {
+                'login': login,
+                'avatar_url': 'https://example.com/1',
+                'followers': 0,
+                'following': 0,
+                'public_repos': 250,
+              },
+              'repositories': [
+                for (var id = 1; id <= count; id++)
+                  {
+                    'id': id,
+                    'name': 'repo$id',
+                    'stargazers_count': 0,
+                    'updated_at': '2026-01-02T00:00:00Z',
+                    'fork': false,
+                    'html_url': 'https://github.com/mojo/repo$id',
+                  },
+              ],
+            }),
+            200,
+          );
+        });
+
+        final details = await repositoryFor(adapter).getProfileDetails(login);
+
+        expect(details.repositories, hasLength(count));
+        expect(details.mayHaveMoreRepositories, mayHaveMore);
+      },
+    );
+  }
 }

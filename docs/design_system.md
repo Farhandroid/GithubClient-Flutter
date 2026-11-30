@@ -171,6 +171,7 @@ abstract final class AppSizes {
   static const double avatarProfile = 104;
   static const double avatarRing = 4;         // surface ring around the profile avatar
   static const double rowArrow = 32;          // arrow chip at the end of a list row
+  static const double statRowMinWidth = 288;  // stats sit side by side above this × text scale
   static const double contentMaxWidth = 840;
   static const double backdropHeight = 380;   // height of the PageBackdrop band
   static const double glowSize = 240;         // Night glow diameter
@@ -249,20 +250,33 @@ Set these in `AppTheme` so widgets don't style themselves:
 - Semantics: one button node, label `"<login>, opens profile"`. Without `onTap` it is plain text with no ink.
 - Inputs: `User` entity + `VoidCallback onTap`. Stateless.
 
+### Profile screen
+
+- No app bar. `Scaffold` → `PageBackdrop` (Night glow `topCenter`, behind the avatar; `topStart` on expanded) → `SafeArea(bottom: false)` → a back button above the content. Content scrolls under the home indicator; the last sliver adds the bottom safe-area inset.
+- **Back button**, only when the navigator can pop: a 48×48 `SurfaceCard` (radius `md`) with `Icons.chevron_left_rounded` (`icon`, `onSurface`), padding `lg` / `sm` top. Its tooltip and label are Material's `backButtonTooltip`; it calls `Navigator.maybePop`.
+- Compact and medium: one `CustomScrollView` (`PageStorageKey('profile-repos')`) with the header, then the repositories. Expanded: header in its own scroll view (1/3), repositories (2/3).
+- **Repositories heading** `profileRepositoriesHeader` in `titleMedium`, marked as a heading, `xl` above and `lg` below. No count beside it: the list hides forks, so its length can differ from the Repos stat.
+- **Repositories group:** one `DecoratedSliver` (`surfaceContainerLow`, radius `lg`, `AppShadows.card`) around a `SliverList` of `RepoCard` rows. The first row gets the top corners, the last the bottom ones, a single row all four; every row but the last shows a divider.
+- **End of list:** a 48 circle in `primaryContainer` with `Icons.check_rounded` (`onPrimaryContainer`), then `profileListEndTitle` in `titleSmall` and `profileListEndMessage` in `bodySmall` / `onSurfaceVariant`, merged into one semantics node. `xl` above, `xxl` below. Shown only when the list is known to be complete: the BFF returns at most 100 repositories, so a full page (`mayHaveMoreRepositories`) hides it.
+- No repositories: the heading, then `StateMessage.empty` at its natural height.
+
 ### ProfileHeader
 
-- Avatar `avatarProfile` (96), circular, semantics label `"Avatar of <login>"`.
-- Name `headlineSmall`, which is not in the §4 scale yet, so it keeps Material's default size and weight (fallback to login if name is null), `@login` in `monoSmall`, bio `bodyMedium` max 3 lines (hidden if empty).
-- Stat chips row (wraps): followers (`Icons.people_rounded`), following (`Icons.person_add_rounded`), repos (`Icons.book_rounded`). Each chip reads as one semantics label with the full number: `"1,234 followers"`.
-- Spacing: avatar → name `lg`, name → login `xs`, login → bio `sm`, bio → chips `lg`.
+- Centered column, padding `lg`.
+- Avatar `avatarProfile` (104) as a rounded square (radius `xl`), inside an `avatarRing` (4) ring of `surfaceContainerLow` with the card shadow. Semantics label `"Avatar of <login>"`.
+- Name `headlineMedium` / `onSurface` (login when the name is empty), 1 line, marked as a heading (the screen has no app bar); `@login` in `monoSmall`; bio `bodyLarge` / `onSurface`, max 3 lines, hidden if empty. All centered.
+- Spacing: avatar → name `xl`, name → login `xs`, login → bio `lg`, then `xl` to the stats card.
+- **Stats card:** one `SurfaceCard` (radius `lg`, padding `xl` vertical, `sm` horizontal). Followers, following and repos each show the compact number in `statValue` over a caption (`profileStat…`) in `bodySmall` / `onSurfaceVariant`. Side by side with `VerticalDivider`s when the card is at least `textScaler.scale(statRowMinWidth)` wide; otherwise stacked with `Divider`s, so 200% text never clips. Each stat is one semantics node with the full plural, e.g. `"24,000 followers"`.
 
-### RepoCard
+### RepoCard (repository row)
 
-- `Card` (theme from §6), padding `lg`, gap between cards `md`. It is not a `SurfaceCard` yet, so in Day it has no border and no shadow.
-- Name `titleMedium` in `primary`. Description `bodyMedium` / `onSurfaceVariant`, max 3 lines, hidden if empty.
-- Meta row (`Wrap`, spacing `md`): language `bodySmall`; `Icons.star_rounded` (`iconSmall`, `AppColors.star`) + count `labelMedium`; "Updated …" `bodySmall` / `onSurfaceVariant`.
-- Whole card is one tap target. Semantics: `"<name>, <description>, <stars> stars, written in <language>. Opens repository."`
-- Inputs: `Repository` entity + `onTap`. Formatting comes from `lib/core/` helpers.
+- One row of the repositories group; the group draws the surface and shadow. A transparent `Material` + `InkWell` whose ripple is clipped to the row's `borderRadius`; `showDivider` adds a `Divider` inset `xl` on both sides.
+- Padding `xl` horizontal, `lg` vertical; min height `tapTarget`.
+- Name `titleMedium` / `onSurface`, 1 line. Description `bodyMedium` / `onSurfaceVariant`, max 3 lines, hidden if empty.
+- Meta (`Wrap`, spacing `md`): language and "Updated …" in `bodySmall` / `onSurfaceVariant`.
+- Top right: `Icons.star_rounded` (`iconSmall`, `AppColors.star`) + count in `monoLabel`.
+- Whole row is one tap target. Semantics: `"<name>, <description>, <stars> stars, written in <language>. Opens repository."`
+- Inputs: `Repository` entity, `onTap`, `borderRadius`, `showDivider`. Formatting comes from `lib/core/` helpers.
 
 ### StateMessage (loading / empty / error / rate limit / offline)
 
@@ -294,14 +308,14 @@ Every screen shows a shimmer skeleton while its first content loads. The skeleto
 | --- | --- |
 | User list | header stays real; 6 rows laid out like `UserListTile` (no card surface): avatar bone (`avatarList`, radius `sm`) + 1 line; 2 columns on expanded |
 | User list, loading more | 1 skeleton row at the end of the list |
-| Profile | avatar circle (`avatarProfile`), name and @login lines, 3 chip shapes, 4 RepoCard-shaped blocks; expanded: header left (1/3), cards right |
+| Profile | centered avatar bone (`avatarProfile`, radius `xl`), name and @login lines, one stats-card bone, repositories heading line, 4 row-shaped blocks; expanded: header left (1/3), rows right |
 | Repo detail (first load only) | title line, description line, 3 small chips, 8 text lines of varying width |
 
 Chosen measurements, as built:
 
 - **Highlight band:** a three-stop gradient (`surfaceContainerHigh`, `surfaceContainerHighest`, `surfaceContainerHigh`) painted in a rect as wide and as tall as the skeleton. The highlight is the center stop. The rect moves from one full width off the left edge to one full width off the right edge over the 1.5 s loop.
 - **User list rows:** same padding as `UserListTile`; the line is 55% of the remaining width and `lg` tall; rows are `sm` apart. `SkeletonBox` takes an optional `radius` (default `xs`).
-- **Profile lines:** name 0.55 wide and `xl` tall; @login 0.35 wide and `md` tall; each repository block is 0.45 wide and `lg` tall, then 0.9 and 0.6 wide and `sm` tall.
+- **Profile lines:** name 0.55 wide and `xxl` tall; @login 0.35 wide and `md` tall, both centered; stats bone full width, `xxl * 3` tall, radius `lg`; heading 0.4 wide and `lg` tall; each repository block has padding `xl` and lines 0.45 (`lg` tall), 0.9 and 0.6 wide (`sm` tall).
 - **Repo detail:** title 0.62 wide and `xl` tall; description 0.84 wide and `md` tall; chips are `xxl * 2`, `xxl * 3`, and `xxl * 2` wide and `xl` tall; the eight lines are 0.92, 0.8, 0.7, 0.88, 0.55, 0.76, 0.64, and 0.4 wide and `sm` tall.
 - **First load of repo detail:** the skeleton fades out over 200 ms, then it is removed. Reduce motion removes it immediately.
 
@@ -365,11 +379,21 @@ Rules:
   "profileRepositoriesHeader": "Repositories",
   "@profileRepositoriesHeader": {"description": "Section header above the repo list on the profile screen."},
   "profileFollowers": "{count, plural, =1{1 follower} other{{count} followers}}",
-  "@profileFollowers": {"description": "Followers stat chip, full number for screen readers.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "@profileFollowers": {"description": "Followers stat in the profile stats card, full number for screen readers.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
   "profileFollowing": "{count} following",
-  "@profileFollowing": {"description": "Following stat chip, full number for screen readers.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "@profileFollowing": {"description": "Following stat in the profile stats card, full number for screen readers.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
   "profileRepositories": "{count, plural, =1{1 repository} other{{count} repositories}}",
-  "@profileRepositories": {"description": "Repositories stat chip, full number for screen readers.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "@profileRepositories": {"description": "Repositories stat in the profile stats card, full number for screen readers.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "profileStatFollowers": "Followers",
+  "@profileStatFollowers": {"description": "Caption under the compact followers number in the profile stats card."},
+  "profileStatFollowing": "Following",
+  "@profileStatFollowing": {"description": "Caption under the compact following number in the profile stats card."},
+  "profileStatRepositories": "Repos",
+  "@profileStatRepositories": {"description": "Caption under the compact public repository number in the profile stats card."},
+  "profileListEndTitle": "You're all caught up",
+  "@profileListEndTitle": {"description": "Shown after the last repository on a profile."},
+  "profileListEndMessage": "No more repositories from {login}.",
+  "@profileListEndMessage": {"description": "Line under the end-of-list title on a profile.", "placeholders": {"login": {"type": "String"}}},
   "profileNoRepositories": "{login} has no public repositories yet.",
   "@profileNoRepositories": {"description": "Empty state on the profile screen.", "placeholders": {"login": {"type": "String"}}},
   "repoCardStars": "{count, plural, =1{1 star} other{{count} stars}}",

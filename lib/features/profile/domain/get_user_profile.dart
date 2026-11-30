@@ -14,6 +14,10 @@ final class GetUserProfile {
         if (!repository.isFork) repository,
     ]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
-    return UserProfileDetails(profile: details.profile, repositories: own);
+    return UserProfileDetails(
+      profile: details.profile,
+      repositories: own,
+      mayHaveMoreRepositories: details.mayHaveMoreRepositories,
+    );
   }
 }

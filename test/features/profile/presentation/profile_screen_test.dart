@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/app/theme/app_radius.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_theme.dart';
 import 'package:github_client_flutter/core/clock.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
+import 'package:github_client_flutter/core/widgets/page_backdrop.dart';
 import 'package:github_client_flutter/core/widgets/rate_limit_recovery.dart';
 import 'package:github_client_flutter/core/widgets/shimmer.dart';
 import 'package:github_client_flutter/core/widgets/skeleton.dart';
@@ -127,6 +129,141 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('draws over the backdrop with grouped repositories', (
+    tester,
+  ) async {
+    stubSuccess();
+    await pumpScreen(tester, size: const Size(412, 915));
+    await tester.pump();
+
+    expect(find.byType(AppBar), findsNothing);
+    expect(
+      tester.widget<PageBackdrop>(find.byType(PageBackdrop)).glowAlignment,
+      Alignment.topCenter,
+    );
+    expect(find.byType(DecoratedSliver), findsOneWidget);
+    final cards = tester.widgetList<RepoCard>(find.byType(RepoCard)).toList();
+    expect(cards, hasLength(2));
+    expect(cards.first.showDivider, isTrue);
+    expect(cards.last.showDivider, isFalse);
+    expect(
+      cards.first.borderRadius,
+      const BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+    );
+    expect(
+      cards.last.borderRadius,
+      const BorderRadius.vertical(bottom: Radius.circular(AppRadius.lg)),
+    );
+    await tester.scrollUntilVisible(
+      find.text(l10n.profileListEndMessage('mojombo')),
+      200,
+    );
+    expect(find.text(l10n.profileListEndTitle), findsOneWidget);
+  });
+
+  testWidgets('a single repository gets all four corners and no divider', (
+    tester,
+  ) async {
+    when(() => repository.getProfileDetails(any())).thenAnswer(
+      (_) async =>
+          ProfileDetails(profile: profile, repositories: [repositories.first]),
+    );
+    await pumpScreen(tester);
+    await tester.pump();
+
+    final card = tester.widget<RepoCard>(find.byType(RepoCard));
+    expect(card.showDivider, isFalse);
+    expect(card.borderRadius, BorderRadius.circular(AppRadius.lg));
+  });
+
+  testWidgets('moves the night glow beside the header on wide windows', (
+    tester,
+  ) async {
+    stubSuccess();
+    await pumpScreen(
+      tester,
+      themeMode: ThemeMode.dark,
+      size: const Size(1280, 800),
+    );
+    await tester.pump();
+
+    expect(
+      tester.widget<PageBackdrop>(find.byType(PageBackdrop)).glowAlignment,
+      AlignmentDirectional.topStart,
+    );
+  });
+
+  testWidgets('hides the back button when there is nowhere to go back to', (
+    tester,
+  ) async {
+    stubSuccess();
+    await pumpScreen(tester);
+    await tester.pump();
+
+    expect(find.byIcon(Icons.chevron_left_rounded), findsNothing);
+  });
+
+  testWidgets('the end of the list clears the home indicator', (tester) async {
+    stubSuccess();
+    tester.view
+      ..physicalSize = const Size(402, 874)
+      ..devicePixelRatio = 1
+      ..padding = const FakeViewPadding(top: 62, bottom: 34);
+    addTearDown(tester.view.reset);
+
+    await pumpScreen(tester);
+    await tester.pump();
+
+    expect(tester.widget<SafeArea>(find.byType(SafeArea)).bottom, isFalse);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -4000));
+    await tester.pump();
+    final end = tester.getRect(
+      find.text(l10n.profileListEndMessage('mojombo')),
+    );
+    expect(end.bottom, lessThanOrEqualTo(874 - 34));
+  });
+
+  testWidgets('error and not-found fit a landscape phone at 200% text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    for (final failure in const [NetworkFailure(), NotFoundFailure()]) {
+      when(() => repository.getProfileDetails(any())).thenThrow(failure);
+      for (final size in const [Size(915, 412), Size(360, 640)]) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpScreen(tester, size: size);
+        await tester.pump();
+
+        expect(tester.takeException(), isNull, reason: '$failure at $size');
+      }
+    }
+  });
+
+  testWidgets('loaded profile fits every size and theme at 200% text', (
+    tester,
+  ) async {
+    stubSuccess();
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+      for (final size in const [
+        Size(360, 640),
+        Size(412, 915),
+        Size(915, 412),
+        Size(1280, 800),
+      ]) {
+        await pumpScreen(tester, themeMode: themeMode, size: size);
+        await tester.pump();
+
+        expect(find.byType(ProfileHeader), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
   testWidgets('shows the empty repository state', (tester) async {
     when(() => repository.getProfileDetails(any())).thenAnswer(
       (_) async => const ProfileDetails(profile: profile, repositories: []),
@@ -137,7 +274,54 @@ void main() {
 
     expect(find.text(l10n.profileNoRepositories('mojombo')), findsOneWidget);
     expect(find.byType(RepoCard), findsNothing);
+    expect(find.text(l10n.profileListEndTitle), findsNothing);
   });
+
+  testWidgets('the empty repository state fits every size at 200% text', (
+    tester,
+  ) async {
+    when(() => repository.getProfileDetails(any())).thenAnswer(
+      (_) async => const ProfileDetails(profile: profile, repositories: []),
+    );
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    for (final size in const [Size(360, 640), Size(915, 412)]) {
+      await pumpScreen(tester, size: size);
+      await tester.pump();
+      await tester.ensureVisible(
+        find.text(l10n.profileNoRepositories('mojombo'), skipOffstage: false),
+      );
+      await tester.pump();
+
+      expect(find.text(l10n.profileNoRepositories('mojombo')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  for (final (mayHaveMore, expected) in [
+    (false, findsOneWidget),
+    (true, findsNothing),
+  ]) {
+    testWidgets(
+      'the end-of-list note when mayHaveMoreRepositories is $mayHaveMore',
+      (tester) async {
+        when(() => repository.getProfileDetails(any())).thenAnswer(
+          (_) async => ProfileDetails(
+            profile: profile,
+            repositories: repositories,
+            mayHaveMoreRepositories: mayHaveMore,
+          ),
+        );
+
+        await pumpScreen(tester, size: const Size(400, 2400));
+        await tester.pump();
+
+        expect(find.byType(RepoCard), findsNWidgets(repositories.length));
+        expect(find.text(l10n.profileListEndTitle), expected);
+      },
+    );
+  }
 
   testWidgets('retries after an error', (tester) async {
     var attempt = 0;
@@ -433,18 +617,19 @@ void main() {
         expect(find.byType(Shimmer), findsOneWidget);
         expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
         expect(find.byType(ProfileHeader), findsNothing);
-        final circle = tester.widget<SkeletonCircle>(
-          find.byType(SkeletonCircle),
+        final avatarBone = find.byWidgetPredicate(
+          (widget) =>
+              widget is SkeletonBox && widget.width == AppSizes.avatarProfile,
         );
-        expect(circle.size, AppSizes.avatarProfile);
-        final context = tester.element(find.byType(SkeletonCircle));
+        expect(tester.widget<SkeletonBox>(avatarBone).radius, AppRadius.xl);
+        final context = tester.element(avatarBone);
         final expected = Theme.of(context).colorScheme.surfaceContainerHigh;
         final decoration =
             tester
                     .widget<DecoratedBox>(
                       find
                           .descendant(
-                            of: find.byType(SkeletonCircle),
+                            of: avatarBone,
                             matching: find.byType(DecoratedBox),
                           )
                           .first,
@@ -452,6 +637,12 @@ void main() {
                     .decoration
                 as BoxDecoration;
         expect(decoration.color, expected);
+        final headerBox = tester.getRect(find.byKey(profileSkeletonHeaderKey));
+        expect(tester.getCenter(avatarBone).dx, headerBox.center.dx);
+        expect(
+          tester.getSize(find.byKey(profileSkeletonStatsKey)).width,
+          headerBox.width,
+        );
         final header = tester.getTopLeft(find.byKey(profileSkeletonHeaderKey));
         final cards = tester.getTopLeft(find.byKey(profileSkeletonCardsKey));
         if (size.width >= 840) {

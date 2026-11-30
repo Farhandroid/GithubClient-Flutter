@@ -183,4 +183,71 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the back button returns to the user list', (tester) async {
+    final users = _MockUsers();
+    final profiles = _MockProfiles();
+    when(() => users.getUsers(since: any(named: 'since'))).thenAnswer(
+      (_) async => const UserPage(
+        users: [
+          User(id: 1, login: 'mojombo', avatarUrl: 'https://example.com/1'),
+        ],
+        nextSince: null,
+      ),
+    );
+    when(() => profiles.getProfileDetails(any())).thenAnswer(
+      (_) async => const ProfileDetails(
+        profile: UserProfile(
+          login: 'mojombo',
+          name: 'Tom Preston-Werner',
+          avatarUrl: 'https://example.com/1',
+          bio: null,
+          followers: 1,
+          following: 1,
+          publicRepos: 0,
+        ),
+        repositories: [],
+      ),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          userRepositoryProvider.overrideWithValue(users),
+          profileRepositoryProvider.overrideWithValue(profiles),
+          userAvatarCacheManagerProvider.overrideWithValue(
+            OfflineCacheManager(),
+          ),
+        ],
+        child: const App(),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('mojombo'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final back = find.byTooltip(
+      MaterialLocalizations.of(tester.element(find.byType(ProfileScreen)))
+          .backButtonTooltip,
+    );
+    expect(back, findsOneWidget);
+    expect(
+      tester.getSize(back).height,
+      greaterThanOrEqualTo(kMinInteractiveDimension),
+    );
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    await tester.tap(back);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(ProfileScreen), findsNothing);
+    expect(find.text('mojombo'), findsOneWidget);
+    verify(() => users.getUsers(since: any(named: 'since'))).called(1);
+    expect(tester.takeException(), isNull);
+  });
 }
