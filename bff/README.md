@@ -2,7 +2,7 @@
 
 A public HTTP API that calls GitHub with a token and returns only the fields the Flutter app uses. The token is an SSM SecureString. The Lambda reads it at runtime. It is never in this repo, in a response, or in a log.
 
-The API has no key. A key shipped in the app can be extracted. Protection is the API throttle (5 requests per second, burst 10) and input checks. That is a real trade-off: anyone who can reach the URL can use the token's GitHub quota up to the throttle.
+The API has no key. A key shipped in the app can be extracted. Protection is the API throttle (1 request per second, burst 5) and input checks. The throttle allows at most 3,600 API requests an hour. A profile request makes two GitHub calls, so a caller that sends only uncached profile requests can still reach about 7,200 GitHub calls an hour, above the token's 5,000. A GitHub 304 for a cached ETag does not count toward that limit. That is a real trade-off: one caller can use the whole throttle, and the app then gets 429 from API Gateway.
 
 ## Endpoints
 

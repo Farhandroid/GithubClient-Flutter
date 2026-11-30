@@ -14,9 +14,12 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       StageName: $default
+      # Every app user shares one GitHub token (5,000 requests an hour).
+      # 1 request a second is at most 3,600 API requests an hour. A profile
+      # request makes two GitHub calls, so the worst case is about 7,200.
       DefaultRouteSettings:
-        ThrottlingRateLimit: 5
-        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 1
+        ThrottlingBurstLimit: 5
 
   # The function name is fixed so the log group can exist before the first invoke.
   BffFunctionLogGroup:

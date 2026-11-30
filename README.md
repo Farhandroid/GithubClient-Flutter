@@ -74,7 +74,7 @@ GitHub responses are cached in memory by ETag, up to 200 entries (`bff/src/confi
 | `GET /users` | One page of users. Optional `since`. |
 | `GET /users/{login}/profile` | Profile and up to 100 repositories. |
 
-The Lambda role allows only `ssm:GetParameter` on the token parameter (`bff/template.yaml`). It does not allow `kms:Decrypt`, so the parameter has to use the AWS-managed SSM key. API Gateway throttles the HTTP API at 5 requests per second, with a burst of 10. There is no API key. Anyone who can reach the URL can use the token's GitHub quota up to that throttle.
+The Lambda role allows only `ssm:GetParameter` on the token parameter (`bff/template.yaml`). It does not allow `kms:Decrypt`, so the parameter has to use the AWS-managed SSM key. API Gateway throttles the HTTP API at 1 request per second, with a burst of 5. There is no API key. Anyone who can reach the URL can use the token's GitHub quota up to that throttle.
 
 Failure logs add a `reason` from a fixed set. The log does not include the token, request headers, or the GitHub body. The list of reasons is in [bff/README.md](bff/README.md).
 
