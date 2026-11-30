@@ -188,6 +188,7 @@ function dependencies(example: {
     now: () => 1_000,
     fetch: example.fetch ?? (async () => githubResponse(200, [])),
     loadToken: example.loadToken ?? (async () => token),
+    refreshToken: async () => token,
     etagCache: new EtagCache(),
     log: logEvent,
   };

@@ -1,7 +1,11 @@
 import type { APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
 
 import { tokenTtlMs } from './config/constants';
-import { loadGithubToken, type TokenCache } from './config/github_token';
+import {
+  loadGithubToken,
+  refreshGithubToken,
+  type TokenLoadOptions,
+} from './config/github_token';
 import { readTokenFromSsm, type ParameterReader } from './config/ssm';
 import type { Dependencies, IncomingEvent } from './dependencies';
 import { EtagCache } from './github/etag_cache';
@@ -13,21 +17,20 @@ export function buildDependencies(
   client: ParameterReader,
   env: NodeJS.ProcessEnv = process.env,
 ): Dependencies {
-  const cache: TokenCache = { value: undefined, expiresAtMs: 0 };
-  const parameterName = env.GITHUB_TOKEN_PARAMETER_NAME ?? '';
+  const tokenOptions: TokenLoadOptions = {
+    parameterName: env.GITHUB_TOKEN_PARAMETER_NAME ?? '',
+    cache: { value: undefined, expiresAtMs: 0 },
+    now: () => Date.now(),
+    ttlMs: tokenTtlMs,
+    getParameter: (name) => readTokenFromSsm(client, name),
+  };
   return {
     now: () => Date.now(),
     fetch: (input, init) => fetch(input, init),
     etagCache: new EtagCache(),
     log: logEvent,
-    loadToken: () =>
-      loadGithubToken({
-        parameterName,
-        cache,
-        now: () => Date.now(),
-        ttlMs: tokenTtlMs,
-        getParameter: (name) => readTokenFromSsm(client, name),
-      }),
+    loadToken: () => loadGithubToken(tokenOptions),
+    refreshToken: () => refreshGithubToken(tokenOptions),
   };
 }
 

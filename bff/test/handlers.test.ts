@@ -406,6 +406,113 @@ describe('token handling', () => {
   });
 });
 
+describe('token rotation', () => {
+  const rotated = 'ghp_rotated_token_value';
+
+  function acceptsOnly(accepted: string) {
+    return vi.fn<typeof fetch>(async (input, init) => {
+      if (new Headers(init?.headers).get('authorization') !== `Bearer ${accepted}`) {
+        return githubResponse(401, { message: 'Bad credentials' });
+      }
+      const isProfile = String(input).endsWith('/users/octocat');
+      return githubResponse(200, isProfile ? { login: 'octocat' } : []);
+    });
+  }
+
+  it('retries users once with the token read again from SSM', async () => {
+    const fetchMock = acceptsOnly(rotated);
+    const dependencies = fakeDependencies({
+      fetch: fetchMock,
+      refreshToken: vi.fn(async () => rotated),
+    });
+
+    const outcome = await handleRequest(get('/users'), dependencies);
+
+    expect(outcome.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(dependencies.refreshToken)).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries both profile calls once when GitHub rejects the token', async () => {
+    const fetchMock = acceptsOnly(rotated);
+    const dependencies = fakeDependencies({
+      fetch: fetchMock,
+      refreshToken: vi.fn(async () => rotated),
+    });
+
+    const outcome = await handleRequest(get('/users/octocat/profile'), dependencies);
+
+    expect(outcome.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(vi.mocked(dependencies.refreshToken)).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call GitHub again when SSM returns the rejected token', async () => {
+    const fetchMock = acceptsOnly(rotated);
+    const logs: string[] = [];
+    const outcome = await handleRequest(
+      get('/users'),
+      fakeDependencies({
+        fetch: fetchMock,
+        log: (event) => logs.push(JSON.stringify(event)),
+      }),
+    );
+
+    expect(outcome.status).toBe(502);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(logs.join('')).toContain('"reason":"github_unauthorized"');
+  });
+
+  it('keeps github_unauthorized when SSM cannot be read again', async () => {
+    const fetchMock = acceptsOnly(rotated);
+    const logs: string[] = [];
+    const outcome = await handleRequest(
+      get('/users'),
+      fakeDependencies({
+        fetch: fetchMock,
+        refreshToken: vi.fn(async () => {
+          throw new Error(token);
+        }),
+        log: (event) => logs.push(JSON.stringify(event)),
+      }),
+    );
+
+    expect(outcome.status).toBe(502);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(logs.join('')).toContain('"reason":"github_unauthorized"');
+    expect(logs.join('')).not.toContain(token);
+  });
+
+  it('does not retry when the second token is also rejected', async () => {
+    const fetchMock = acceptsOnly('ghp_nobody_has_this');
+    const dependencies = fakeDependencies({
+      fetch: fetchMock,
+      refreshToken: vi.fn(async () => rotated),
+    });
+
+    const outcome = await handleRequest(get('/users'), dependencies);
+
+    expect(outcome.status).toBe(502);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('picks up a rotated SSM value before the cache expires', async () => {
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce({ $metadata: {}, Parameter: { Value: token } })
+      .mockResolvedValueOnce({ $metadata: {}, Parameter: { Value: rotated } });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(acceptsOnly(rotated));
+    const dependencies = buildDependencies(
+      { send },
+      { GITHUB_TOKEN_PARAMETER_NAME: '/github-client/github-token' },
+    );
+
+    expect((await handleRequest(get('/users'), dependencies)).status).toBe(200);
+    expect((await handleRequest(get('/users'), dependencies)).status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+});
+
 function get(
   path: string,
   query?: Record<string, string>,
@@ -429,6 +536,7 @@ function fakeDependencies(overrides: Partial<Dependencies> = {}): Dependencies {
     now: sequencedClock(1_000, 1_250),
     fetch: vi.fn<typeof fetch>(async () => githubResponse(200, [])),
     loadToken: vi.fn(async () => token),
+    refreshToken: vi.fn(async () => token),
     etagCache: new EtagCache(),
     log: () => undefined,
     ...overrides,

@@ -7,6 +7,7 @@ export type Dependencies = {
   now: () => number;
   fetch: FetchLike;
   loadToken: () => Promise<string>;
+  refreshToken: () => Promise<string>;
   etagCache: EtagCache;
   log: (event: LogEvent) => void;
 };
