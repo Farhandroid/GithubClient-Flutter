@@ -1,4 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/app/theme/app_radius.dart';
+import 'package:github_client_flutter/app/theme/app_sizes.dart';
+import 'package:github_client_flutter/app/theme/app_theme.dart';
+import 'package:github_client_flutter/core/widgets/surface_card.dart';
+import 'package:github_client_flutter/core/widgets/user_avatar.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
 import 'package:github_client_flutter/features/users/presentation/user_avatar_cache_manager.dart';
 import 'package:github_client_flutter/features/users/presentation/widgets/user_list_tile.dart';
@@ -38,9 +43,9 @@ void main() {
 
     expect(
       tester.getSemantics(find.byType(UserListTile)),
-      isSemantics(label: user.login, isButton: false),
+      isSemantics(label: user.login, isButton: false, hasTapAction: false),
     );
-    expect(tester.widget<InkWell>(find.byType(InkWell)).onTap, isNull);
+    expect(find.byType(InkWell), findsNothing);
   });
 
   testWidgets('with onTap it is a button and calls back', (tester) async {
@@ -57,21 +62,28 @@ void main() {
       isSemantics(
         label: l10n.userListTileSemantics(user.login),
         isButton: true,
+        hasTapAction: true,
       ),
     );
 
     await tester.tap(find.byType(UserListTile));
     expect(tapped, isTrue);
+
+    tapped = false;
+    tester.semantics.tap(
+      find.semantics.byLabel(l10n.userListTileSemantics(user.login)),
+    );
+    expect(tapped, isTrue);
   });
 
-  testWidgets('shows the chevron only when the row can be tapped', (
+  testWidgets('shows the arrow only when the row can be tapped', (
     tester,
   ) async {
     await tester.pumpApp(
       const Scaffold(body: UserListTile(user: user)),
       overrides: overrides,
     );
-    expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+    expect(find.byIcon(Icons.arrow_forward_rounded), findsNothing);
 
     await tester.pumpApp(
       Scaffold(
@@ -79,6 +91,80 @@ void main() {
       ),
       overrides: overrides,
     );
-    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
+  });
+
+  for (final (name, mode, theme) in [
+    ('day', ThemeMode.light, AppTheme.light()),
+    ('night', ThemeMode.dark, AppTheme.dark()),
+  ]) {
+    testWidgets('$name row is a card with a rounded avatar and teal arrow', (
+      tester,
+    ) async {
+      await tester.pumpApp(
+        Scaffold(
+          body: UserListTile(user: user, onTap: () {}),
+        ),
+        overrides: overrides,
+        themeMode: mode,
+      );
+
+      final card = tester.widget<SurfaceCard>(find.byType(SurfaceCard));
+      expect(card.radius, AppRadius.md);
+      expect(
+        tester.widget<UserAvatar>(find.byType(UserAvatar)).radius,
+        AppRadius.sm,
+      );
+      final arrow = tester.widget<Icon>(
+        find.byIcon(Icons.arrow_forward_rounded),
+      );
+      expect(arrow.color, theme.colorScheme.onPrimaryContainer);
+      final chip =
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .ancestor(
+                          of: find.byIcon(Icons.arrow_forward_rounded),
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(chip.color, theme.colorScheme.primaryContainer);
+      expect(
+        tester.getSize(find.byType(UserListTile)).height,
+        greaterThanOrEqualTo(AppSizes.tapTarget),
+      );
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+    });
+  }
+
+  testWidgets('a long login ends with an ellipsis at 200% text', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(320, 480)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const longUser = User(
+      id: 18,
+      login: 'wayneeseguin-with-a-very-long-login',
+      avatarUrl: 'https://example.com/18',
+    );
+
+    await tester.pumpApp(
+      Scaffold(
+        body: UserListTile(user: longUser, onTap: () {}),
+      ),
+      overrides: overrides,
+    );
+
+    final text = tester.widget<Text>(find.text(longUser.login));
+    expect(text.maxLines, 1);
+    expect(text.overflow, TextOverflow.ellipsis);
+    expect(tester.takeException(), isNull);
   });
 }
