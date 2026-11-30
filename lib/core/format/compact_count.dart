@@ -1,4 +1,4 @@
-/// Short count for a stat chip, such as `1.2k`.
+/// Short count for a profile stat, such as `1.2k`.
 ///
 /// Truncates toward zero. `1999` is `1.9k`.
 String compactCount(int count) {
