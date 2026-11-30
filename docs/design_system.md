@@ -10,7 +10,7 @@ The look is **Night + Day**: one layout, two themes. Night is blue-black with a 
 2. **Only real features.** Screens show what the app does: the user list, the profile (stats and repositories sorted by last update) and the repository page. No search, sharing, location or other placeholders.
 3. **Accessible by default.** Text contrast ≥ 4.5:1 in both themes, icons and control borders ≥ 3:1. Tap targets ≥ 48×48. Layouts survive 200% text scale.
 4. **Same app everywhere.** Night and Day, portrait and landscape, phone and tablet. Nothing breaks, nothing refetches.
-5. **Cheap to draw.** Depth comes from tonal surfaces, one soft shadow and plain gradients. Nothing is blurred at runtime.
+5. **Cheap to draw.** Depth comes from tonal surfaces, one soft shadow and plain gradients. The card shadow is the only blur; there is no `BackdropFilter` or image blur.
 
 ## 2. Where the theme lives
 
@@ -200,7 +200,6 @@ Set these in `AppTheme` so widgets don't style themselves:
 - `listTileTheme`: `minVerticalPadding: AppSpacing.md`, `contentPadding: EdgeInsets.symmetric(horizontal: AppSpacing.lg)`
 - `materialTapTargetSize: MaterialTapTargetSize.padded`
 
-
 ## 7. Layout, orientation and devices
 
 | Width | WindowSizeClass | User list | Profile |
@@ -222,15 +221,14 @@ Set these in `AppTheme` so widgets don't style themselves:
 - Wraps a screen body: `PageBackdrop(child: ..., glowAlignment: ...)`. The band is `AppSizes.backdropHeight` tall, pinned to the top, and stays put while content scrolls.
 - **Day:** `LinearGradient` top → bottom from `AppColors.backdropTint` to `surface`.
 - **Night:** a `RadialGradient` disc of `AppSizes.glowSize` from `backdropTint` to transparent, placed at `glowAlignment` (default `AlignmentDirectional.topEnd`; the profile uses `Alignment.topCenter`, behind the avatar).
-- Decorative: wrapped in `IgnorePointer` and `ExcludeSemantics`. No blur.
-- Screens that use it have no app bar, so it sets the status bar style through `AnnotatedRegion<SystemUiOverlayStyle>`: `dark` icons on Day, `light` icons on Night.
+- Decorative: wrapped in `IgnorePointer` and `ExcludeSemantics`. Plain gradients, no blur.
+- Screens that use it have no app bar, so it sets the status bar style through `AnnotatedRegion<SystemUiOverlayStyle>`: dark icons on Day, light icons on Night. It sets only the status bar fields; the navigation bar keeps its own style.
 
 ### SurfaceCard
 
 - `SurfaceCard(child, onTap?, radius = AppRadius.lg, padding = EdgeInsets.zero)`.
 - `Material` in `surfaceContainerLow`, clipped to `radius`, inside a `DecoratedBox` with `AppShadows.card(AppColors.cardShadow)`.
 - With `onTap` the content sits in an `InkWell` (ripple clipped to the corners); without it, nothing is tappable. Callers add `Semantics` for the whole card.
-
 
 ### User list screen
 
@@ -254,13 +252,13 @@ Set these in `AppTheme` so widgets don't style themselves:
 ### ProfileHeader
 
 - Avatar `avatarProfile` (96), circular, semantics label `"Avatar of <login>"`.
-- Name `headlineSmall` (fallback to login if name is null), `@login` in `monoSmall`, bio `bodyMedium` max 3 lines (hidden if empty).
+- Name `headlineSmall`, which is not in the §4 scale yet, so it keeps Material's default size and weight (fallback to login if name is null), `@login` in `monoSmall`, bio `bodyMedium` max 3 lines (hidden if empty).
 - Stat chips row (wraps): followers (`Icons.people_rounded`), following (`Icons.person_add_rounded`), repos (`Icons.book_rounded`). Each chip reads as one semantics label with the full number: `"1,234 followers"`.
 - Spacing: avatar → name `lg`, name → login `xs`, login → bio `sm`, bio → chips `lg`.
 
 ### RepoCard
 
-- `Card` (theme from §6), padding `lg`, gap between cards `md`.
+- `Card` (theme from §6), padding `lg`, gap between cards `md`. It is not a `SurfaceCard` yet, so in Day it has no border and no shadow.
 - Name `titleMedium` in `primary`. Description `bodyMedium` / `onSurfaceVariant`, max 3 lines, hidden if empty.
 - Meta row (`Wrap`, spacing `md`): language `bodySmall`; `Icons.star_rounded` (`iconSmall`, `AppColors.star`) + count `labelMedium`; "Updated …" `bodySmall` / `onSurfaceVariant`.
 - Whole card is one tap target. Semantics: `"<name>, <description>, <stars> stars, written in <language>. Opens repository."`

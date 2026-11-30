@@ -24,7 +24,7 @@ final class PageBackdrop extends StatelessWidget {
     final isDay = theme.brightness == Brightness.light;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: isDay ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+      value: isDay ? _dayStatusBar : _nightStatusBar,
       child: Stack(
         children: [
           Positioned(
@@ -46,6 +46,18 @@ final class PageBackdrop extends StatelessWidget {
     );
   }
 }
+
+// Only the status bar fields: the SystemUiOverlayStyle.dark and .light
+// presets also paint the navigation bar black, which this widget must not do.
+const _dayStatusBar = SystemUiOverlayStyle(
+  statusBarIconBrightness: Brightness.dark,
+  statusBarBrightness: Brightness.light,
+);
+
+const _nightStatusBar = SystemUiOverlayStyle(
+  statusBarIconBrightness: Brightness.light,
+  statusBarBrightness: Brightness.dark,
+);
 
 final class _Wash extends StatelessWidget {
   const new({required this.tint, required this.surface});
