@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/features/repo_detail/domain/navigation_policy.dart';
 
 void main() {
-  RepoNavigation decide(String value) {
-    return decideRepoNavigation(Uri.tryParse(value));
+  RepoNavigation decide(String value, {bool isMainFrame = true}) {
+    return decideRepoNavigation(Uri.tryParse(value), isMainFrame: isMainFrame);
   }
 
   test('loads https pages on github.com', () {
@@ -38,10 +38,26 @@ void main() {
     );
     expect(decide('file:///etc/passwd'), RepoNavigation.block);
     expect(decide('ftp://github.com'), RepoNavigation.block);
+    expect(decide('http://['), RepoNavigation.block);
+    expect(decideRepoNavigation(null, isMainFrame: true), RepoNavigation.block);
+  });
+
+  test('loads github.com iframes and blocks every other iframe', () {
     expect(
-      decideRepoNavigation(Uri.tryParse('http://[')),
+      decide('https://github.com/octocat/Hello-World', isMainFrame: false),
+      RepoNavigation.loadInWebView,
+    );
+    expect(
+      decide('https://viewscreen.githubusercontent.com/x', isMainFrame: false),
       RepoNavigation.block,
     );
-    expect(decideRepoNavigation(null), RepoNavigation.block);
+    expect(
+      decide('https://example.com', isMainFrame: false),
+      RepoNavigation.block,
+    );
+    expect(
+      decide('http://github.com/octocat', isMainFrame: false),
+      RepoNavigation.block,
+    );
   });
 }

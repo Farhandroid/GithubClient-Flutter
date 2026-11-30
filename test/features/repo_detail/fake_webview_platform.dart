@@ -86,6 +86,7 @@ final class FakePlatformNavigationDelegate extends PlatformNavigationDelegate {
   PageEventCallback? onPageStarted;
   PageEventCallback? onPageFinished;
   WebResourceErrorCallback? onWebResourceError;
+  UrlChangeCallback? onUrlChange;
 
   @override
   Future<void> setOnNavigationRequest(
@@ -109,6 +110,11 @@ final class FakePlatformNavigationDelegate extends PlatformNavigationDelegate {
     WebResourceErrorCallback onWebResourceError,
   ) async {
     this.onWebResourceError = onWebResourceError;
+  }
+
+  @override
+  Future<void> setOnUrlChange(UrlChangeCallback onUrlChange) async {
+    this.onUrlChange = onUrlChange;
   }
 }
 

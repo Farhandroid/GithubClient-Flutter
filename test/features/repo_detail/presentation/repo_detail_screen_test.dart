@@ -68,6 +68,39 @@ void main() {
     await tester.pump();
   }
 
+  /// Opens the screen on top of a home route, so back can leave it.
+  Future<void> pumpRoutedScreen(WidgetTester tester) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (context, state) => const Text('home')),
+        GoRoute(
+          path: '/repos/:owner/:name',
+          builder: (context, state) => RepoDetailScreen(
+            owner: state.pathParameters['owner'] ?? '',
+            name: state.pathParameters['name'] ?? '',
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          externalUrlProvider.overrideWithValue(_RecordingUrl(opened)),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light(),
+        ),
+      ),
+    );
+    unawaited(router.push('/repos/octocat/Hello-World'));
+    await tester.pump();
+    await tester.pump();
+  }
+
   testWidgets('shows the name and loads the GitHub page', (tester) async {
     await pumpScreen(tester);
 
@@ -184,6 +217,24 @@ void main() {
     expect(opened, [Uri.parse('https://gist.github.com/octocat/1')]);
   });
 
+  testWidgets('blocks an iframe from another host without opening it', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    final decide = platform.delegate!.onNavigationRequest!;
+
+    expect(
+      await decide(
+        const NavigationRequest(
+          url: 'https://viewscreen.githubusercontent.com/markdown/mermaid',
+          isMainFrame: false,
+        ),
+      ),
+      NavigationDecision.prevent,
+    );
+    expect(opened, isEmpty);
+  });
+
   testWidgets('shows a main-frame error and retries', (tester) async {
     await pumpScreen(tester);
     platform.delegate!.onWebResourceError!.call(
@@ -213,38 +264,48 @@ void main() {
     expect(find.text(l10n.repoDetailLoadError), findsNothing);
   });
 
+  testWidgets('keeps the error when the failed page reports finished', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    platform.delegate!.onPageStarted!.call(
+      'https://github.com/octocat/Hello-World',
+    );
+    platform.delegate!.onWebResourceError!.call(
+      const WebResourceError(
+        errorCode: -2,
+        description: 'net::ERR_INTERNET_DISCONNECTED',
+        isForMainFrame: true,
+      ),
+    );
+    platform.delegate!.onPageFinished!.call(
+      'https://github.com/octocat/Hello-World',
+    );
+    await tester.pump();
+
+    expect(find.text(l10n.repoDetailLoadError), findsOneWidget);
+  });
+
+  testWidgets('ignores a load that a newer navigation cancelled', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    platform.delegate!.onWebResourceError!.call(
+      const WebResourceError(
+        errorCode: -999,
+        description: 'cancelled',
+        isForMainFrame: true,
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text(l10n.repoDetailLoadError), findsNothing);
+  });
+
   testWidgets('goes back in the page before leaving the screen', (
     tester,
   ) async {
-    final router = GoRouter(
-      routes: [
-        GoRoute(path: '/', builder: (context, state) => const Text('home')),
-        GoRoute(
-          path: '/repos/:owner/:name',
-          builder: (context, state) => RepoDetailScreen(
-            owner: state.pathParameters['owner'] ?? '',
-            name: state.pathParameters['name'] ?? '',
-          ),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          externalUrlProvider.overrideWithValue(_RecordingUrl(opened)),
-        ],
-        child: MaterialApp.router(
-          routerConfig: router,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.light(),
-        ),
-      ),
-    );
-    unawaited(router.push('/repos/octocat/Hello-World'));
-    await tester.pump();
-    await tester.pump();
+    await pumpRoutedScreen(tester);
 
     platform.controller!.canGoBackValue = true;
     platform.delegate!.onPageFinished!.call(
@@ -275,6 +336,26 @@ void main() {
 
     expect(find.byType(RepoDetailScreen), findsNothing);
     expect(find.text('home'), findsOneWidget);
+  });
+
+  testWidgets('system back goes back after an in-page URL change', (
+    tester,
+  ) async {
+    await pumpRoutedScreen(tester);
+
+    platform.controller!.canGoBackValue = true;
+    platform.delegate!.onUrlChange!.call(
+      const UrlChange(url: 'https://github.com/octocat/Hello-World/issues'),
+    );
+    await tester.pump();
+
+    final context = tester.element(find.byType(RepoDetailScreen));
+    Navigator.of(context).maybePop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(platform.controller?.goBackCount, 1);
+    expect(find.byType(RepoDetailScreen), findsOneWidget);
   });
 
   testWidgets('does not load an invalid repository path', (tester) async {
