@@ -257,7 +257,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 - Compact and medium: one `CustomScrollView` (`PageStorageKey('profile-repos')`) with the header, then the repositories. Expanded: header in its own scroll view (1/3), repositories (2/3).
 - **Repositories heading** `profileRepositoriesHeader` in `titleMedium`, marked as a heading, `xl` above and `lg` below. No count beside it: the list hides forks, so its length can differ from the Repos stat.
 - **Repositories group:** one `DecoratedSliver` (`surfaceContainerLow`, radius `lg`, `AppShadows.card`) around a `SliverList` of `RepoCard` rows. The first row gets the top corners, the last the bottom ones, a single row all four; every row but the last shows a divider.
-- **End of list:** a 48 circle in `primaryContainer` with `Icons.check_rounded` (`onPrimaryContainer`), then `profileListEndTitle` in `titleSmall` and `profileListEndMessage` in `bodySmall` / `onSurfaceVariant`, merged into one semantics node. `xl` above, `xxl` below.
+- **End of list:** a 48 circle in `primaryContainer` with `Icons.check_rounded` (`onPrimaryContainer`), then `profileListEndTitle` in `titleSmall` and `profileListEndMessage` in `bodySmall` / `onSurfaceVariant`, merged into one semantics node. `xl` above, `xxl` below. Shown only when the list is known to be complete: the BFF returns at most 100 repositories, so a full page (`mayHaveMoreRepositories`) hides it.
 - No repositories: the heading, then `StateMessage.empty` at its natural height.
 
 ### ProfileHeader

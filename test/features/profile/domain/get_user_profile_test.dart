@@ -63,13 +63,23 @@ void main() {
 
     expect(details.profile.login, profile.login);
     expect(details.repositories.map((repo) => repo.name), ['god', 'grit']);
+    expect(details.mayHaveMoreRepositories, isFalse);
+  });
+
+  test('passes on that the list may be cut short', () async {
+    final details = await GetUserProfile(
+      _FixedProfileRepository([newer], mayHaveMoreRepositories: true),
+    ).call('mojombo');
+
+    expect(details.mayHaveMoreRepositories, isTrue);
   });
 }
 
 final class _FixedProfileRepository implements ProfileRepository {
-  new(this.repositories);
+  new(this.repositories, {this.mayHaveMoreRepositories = false});
 
   final List<Repository> repositories;
+  final bool mayHaveMoreRepositories;
 
   @override
   Future<ProfileDetails> getProfileDetails(String login) async {
@@ -84,6 +94,7 @@ final class _FixedProfileRepository implements ProfileRepository {
         publicRepos: 62,
       ),
       repositories: repositories,
+      mayHaveMoreRepositories: mayHaveMoreRepositories,
     );
   }
 }

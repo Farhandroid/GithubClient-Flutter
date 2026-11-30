@@ -274,7 +274,54 @@ void main() {
 
     expect(find.text(l10n.profileNoRepositories('mojombo')), findsOneWidget);
     expect(find.byType(RepoCard), findsNothing);
+    expect(find.text(l10n.profileListEndTitle), findsNothing);
   });
+
+  testWidgets('the empty repository state fits every size at 200% text', (
+    tester,
+  ) async {
+    when(() => repository.getProfileDetails(any())).thenAnswer(
+      (_) async => const ProfileDetails(profile: profile, repositories: []),
+    );
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    for (final size in const [Size(360, 640), Size(915, 412)]) {
+      await pumpScreen(tester, size: size);
+      await tester.pump();
+      await tester.ensureVisible(
+        find.text(l10n.profileNoRepositories('mojombo'), skipOffstage: false),
+      );
+      await tester.pump();
+
+      expect(find.text(l10n.profileNoRepositories('mojombo')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  for (final (mayHaveMore, expected) in [
+    (false, findsOneWidget),
+    (true, findsNothing),
+  ]) {
+    testWidgets(
+      'the end-of-list note when mayHaveMoreRepositories is $mayHaveMore',
+      (tester) async {
+        when(() => repository.getProfileDetails(any())).thenAnswer(
+          (_) async => ProfileDetails(
+            profile: profile,
+            repositories: repositories,
+            mayHaveMoreRepositories: mayHaveMore,
+          ),
+        );
+
+        await pumpScreen(tester, size: const Size(400, 2400));
+        await tester.pump();
+
+        expect(find.byType(RepoCard), findsNWidgets(repositories.length));
+        expect(find.text(l10n.profileListEndTitle), expected);
+      },
+    );
+  }
 
   testWidgets('retries after an error', (tester) async {
     var attempt = 0;

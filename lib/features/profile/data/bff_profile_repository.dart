@@ -4,6 +4,11 @@ import 'package:github_client_flutter/features/profile/data/profile_json.dart';
 import 'package:github_client_flutter/features/profile/domain/profile_details.dart';
 import 'package:github_client_flutter/features/profile/domain/profile_repository.dart';
 
+/// The most repositories one profile response holds. The BFF asks GitHub for
+/// a single page of this size (`per_page` in bff/src/handlers/profile.ts), so
+/// the two values must stay equal.
+const bffRepositoryPageSize = 100;
+
 /// One profile response from `GET /users/{login}/profile`.
 final class BffProfileRepository implements ProfileRepository {
   const new(this._api);
@@ -20,9 +25,13 @@ final class BffProfileRepository implements ProfileRepository {
     if (json == null || profileJson == null) {
       throw const UnknownFailure();
     }
+    final repositoryJson = json['repositories'];
     return ProfileDetails(
       profile: readProfileObject(profileJson),
-      repositories: readRepositoryList(json['repositories']),
+      repositories: readRepositoryList(repositoryJson),
+      mayHaveMoreRepositories:
+          repositoryJson is List<dynamic> &&
+          repositoryJson.length >= bffRepositoryPageSize,
     );
   }
 }

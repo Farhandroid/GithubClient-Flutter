@@ -50,6 +50,7 @@ class ProfileScreen extends ConsumerWidget {
                     login: login,
                     profile: value.profile,
                     repositories: value.repositories,
+                    mayHaveMoreRepositories: value.mayHaveMoreRepositories,
                   ),
                   error: (error, _) =>
                       _ProfileError(login: login, error: error),
@@ -140,11 +141,13 @@ final class _ProfileBody extends StatelessWidget {
     required this.login,
     required this.profile,
     required this.repositories,
+    required this.mayHaveMoreRepositories,
   });
 
   final String login;
   final UserProfile profile;
   final List<Repository> repositories;
+  final bool mayHaveMoreRepositories;
 
   @override
   Widget build(BuildContext context) {
@@ -169,6 +172,7 @@ final class _ProfileBody extends StatelessWidget {
                 context,
                 login: login,
                 repositories: repositories,
+                mayHaveMoreRepositories: mayHaveMoreRepositories,
                 side: AppSpacing.xl,
               ),
             ),
@@ -185,6 +189,7 @@ final class _ProfileBody extends StatelessWidget {
           context,
           login: login,
           repositories: repositories,
+          mayHaveMoreRepositories: mayHaveMoreRepositories,
           side: window == WindowSizeClass.compact
               ? AppSpacing.lg
               : AppSpacing.xl,
@@ -207,6 +212,7 @@ List<Widget> _repositorySlivers(
   BuildContext context, {
   required String login,
   required List<Repository> repositories,
+  required bool mayHaveMoreRepositories,
   required double side,
 }) {
   final bottomInset = MediaQuery.paddingOf(context).bottom;
@@ -265,7 +271,9 @@ List<Widget> _repositorySlivers(
         side,
         AppSpacing.xxl + bottomInset,
       ),
-      sliver: SliverToBoxAdapter(child: _ListEnd(login: login)),
+      sliver: SliverToBoxAdapter(
+        child: mayHaveMoreRepositories ? null : _ListEnd(login: login),
+      ),
     ),
   ];
 }
