@@ -264,7 +264,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 
 - Centered column, padding `lg`.
 - Avatar `avatarProfile` (104) as a rounded square (radius `xl`), inside an `avatarRing` (4) ring of `surfaceContainerLow` with the card shadow. Semantics label `"Avatar of <login>"`.
-- Name `headlineMedium` / `onSurface` (login when the name is empty), 1 line; `@login` in `monoSmall`; bio `bodyLarge` / `onSurface`, max 3 lines, hidden if empty. All centered.
+- Name `headlineMedium` / `onSurface` (login when the name is empty), 1 line, marked as a heading (the screen has no app bar); `@login` in `monoSmall`; bio `bodyLarge` / `onSurface`, max 3 lines, hidden if empty. All centered.
 - Spacing: avatar → name `xl`, name → login `xs`, login → bio `lg`, then `xl` to the stats card.
 - **Stats card:** one `SurfaceCard` (radius `lg`, padding `xl` vertical, `sm` horizontal). Followers, following and repos each show the compact number in `statValue` over a caption (`profileStat…`) in `bodySmall` / `onSurfaceVariant`. Side by side with `VerticalDivider`s when the card is at least `textScaler.scale(statRowMinWidth)` wide; otherwise stacked with `Divider`s, so 200% text never clips. Each stat is one semantics node with the full plural, e.g. `"24,000 followers"`.
 

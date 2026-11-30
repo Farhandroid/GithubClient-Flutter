@@ -31,13 +31,17 @@ final class ProfileHeader extends StatelessWidget {
         children: [
           _RingedAvatar(profile: profile),
           const SizedBox(height: AppSpacing.xl),
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.headlineMedium?.copyWith(
-              color: theme.colorScheme.onSurface,
+          // The screen has no app bar, so the name is its top heading.
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineMedium?.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.xs),

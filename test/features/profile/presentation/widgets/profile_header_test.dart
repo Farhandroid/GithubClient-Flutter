@@ -44,6 +44,18 @@ void main() {
     expect(find.text('M'), findsOneWidget);
   });
 
+  testWidgets('the name is a heading for screen readers', (tester) async {
+    await tester.pumpApp(
+      const Scaffold(body: ProfileHeader(profile: profile)),
+      overrides: overrides,
+    );
+
+    expect(
+      tester.getSemantics(find.text('Tom Preston-Werner')),
+      isSemantics(label: 'Tom Preston-Werner', isHeader: true),
+    );
+  });
+
   testWidgets('uses the login when the name is missing', (tester) async {
     const unnamed = UserProfile(
       login: 'defunkt',
