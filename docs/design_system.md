@@ -292,7 +292,7 @@ Every screen shows a shimmer skeleton while its first content loads. The skeleto
 
 | Screen | Skeleton |
 | --- | --- |
-| User list | header stays real; 6 card-shaped rows: avatar bone (`avatarList`, radius `sm`) + 1 line; 2 columns on expanded |
+| User list | header stays real; 6 rows laid out like `UserListTile` (no card surface): avatar bone (`avatarList`, radius `sm`) + 1 line; 2 columns on expanded |
 | User list, loading more | 1 skeleton row at the end of the list |
 | Profile | avatar circle (`avatarProfile`), name and @login lines, 3 chip shapes, 4 RepoCard-shaped blocks; expanded: header left (1/3), cards right |
 | Repo detail (first load only) | title line, description line, 3 small chips, 8 text lines of varying width |
