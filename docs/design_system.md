@@ -276,7 +276,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 - **Back** goes back inside the web view first, then leaves the screen (system back too).
 - **Reloading after the first page:** a `LinearProgressIndicator` (theme colors) above the web view, labelled `commonLoading` and announced once (`StateAnnouncement`).
 - **First load:** the skeleton (§8.1) sits on an opaque `surface` box that fills the whole web view, so a blank native view never flashes white on Night and a half-drawn page never shows below the bones. It fades out over 200 ms. While it shows, the web view is excluded from semantics; once the first page has finished, the fading skeleton is excluded from semantics and lets taps through.
-- **Errors:** `StateMessage.error` with `repoDetailLoadError` and "Try again". An invalid repository path has nothing to retry, so it shows no button.
+- **Errors:** `StateMessage.error` with `repoDetailLoadError` and "Try again". An invalid repository path has nothing to retry, so it shows `repoDetailInvalidPath`, which tells the user to go back, and no button.
 
 ### ProfileHeader
 
@@ -293,7 +293,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 - Name `titleMedium` / `onSurface`, a name line limit. Description `bodyMedium` / `onSurfaceVariant`, a long-text line limit, hidden if empty (§4).
 - Meta (`Wrap`, spacing `md`): language and "Updated …" in `bodySmall` / `onSurfaceVariant`.
 - Top right: `Icons.star_rounded` (`iconSmall`, `AppColors.star`) + count in `monoLabel`.
-- Whole row is one tap target. Semantics: `"<name>, <description>, <stars> stars, written in <language>. Opens repository."`
+- Whole row is one tap target. Semantics: `"<name>, <description>, <stars> stars, written in <language>. <Updated …>. Opens repository."`, with the stars grouped ("3,254") and the description's final period dropped. Parts that are missing are left out.
 - Inputs: `Repository` entity, `onTap`, `borderRadius`, `showDivider`. Formatting comes from `lib/core/` helpers.
 
 ### StateMessage (loading / empty / error / rate limit / offline)
@@ -344,6 +344,11 @@ Chosen measurements, as built:
 
 Sentence case everywhere. Say what happened and what to do. Never show raw exceptions, status codes or stack traces.
 
+- No jargon: say "GitHub is limiting requests", not "rate limit" or "limit reached".
+- Every message that is not a success names the next step: try again (with a button only where retrying can work), check the connection, go back, or check back later.
+- Screen reader labels read like a sentence: no doubled punctuation (a description's final period is dropped before the label adds its own), full numbers with grouping (`decimalPattern`), and the same facts the row shows.
+- The app is called "GitHub Client" everywhere: `appTitle`, the Android `android:label` and the iOS `CFBundleDisplayName` and `CFBundleName`.
+
 ### 9.2 Where strings live: Flutter localization (gen_l10n)
 
 All user-facing text lives in ARB files and is read through the generated `AppLocalizations` class. English (`en`) is the only language for now; adding Japanese later means adding `app_ja.arb` and nothing else.
@@ -370,7 +375,7 @@ Rules:
 - Generated files are never edited by hand. Run `flutter gen-l10n` (or `flutter pub get`) after changing an ARB file.
 - Adding or renaming a key is part of the same PR as the widget that uses it.
 
-### 9.3 Initial strings (app_en.arb)
+### 9.3 Strings (app_en.arb)
 
 ```json
 {
@@ -389,10 +394,14 @@ Rules:
   "@userListAllUsers": {"description": "Section heading above the rows of users."},
   "userListLoadError": "Couldn't load users. Check your connection and try again.",
   "@userListLoadError": {"description": "Error message when the user list fails to load."},
+  "userListEmpty": "No users to show right now. Check back later.",
+  "@userListEmpty": {"description": "Empty state on the user list screen."},
   "userListTileSemantics": "{login}, opens profile",
   "@userListTileSemantics": {"description": "Screen reader label for a user row.", "placeholders": {"login": {"type": "String"}}},
-  "profileLoadError": "Couldn't load this profile. Try again.",
+  "profileLoadError": "Couldn't load this profile. Check your connection and try again.",
   "@profileLoadError": {"description": "Error message when a profile fails to load."},
+  "profileNotFound": "There's no GitHub user called {login}. Go back to choose someone else.",
+  "@profileNotFound": {"description": "Shown when GitHub has no user with this login.", "placeholders": {"login": {"type": "String"}}},
   "profileRepositoriesHeader": "Repositories",
   "@profileRepositoriesHeader": {"description": "Section header above the repo list on the profile screen."},
   "profileFollowers": "{count, plural, =1{1 follower} other{{count} followers}}",
@@ -415,14 +424,50 @@ Rules:
   "@profileNoRepositories": {"description": "Empty state on the profile screen.", "placeholders": {"login": {"type": "String"}}},
   "stateOfflineBanner": "You're offline. Showing saved data.",
   "@stateOfflineBanner": {"description": "Banner shown when offline with cached data."},
-  "stateRateLimitMessage": "{minutes, plural, =1{GitHub limit reached. Try again in 1 minute.} other{GitHub limit reached. Try again in {minutes} minutes.}}",
+  "stateRateLimitMessage": "{minutes, plural, =1{GitHub is limiting requests for now. You can try again in 1 minute.} other{GitHub is limiting requests for now. You can try again in {minutes} minutes.}}",
   "@stateRateLimitMessage": {"description": "Message when the GitHub API rate limit is hit.", "placeholders": {"minutes": {"type": "int"}}},
+  "stateRateLimitReady": "You can try again now.",
+  "@stateRateLimitReady": {"description": "Shown when the GitHub rate limit has reset and retry is enabled."},
   "commonTryAgain": "Try again",
   "@commonTryAgain": {"description": "Retry button on error states."},
   "profileLoading": "Loading {login}'s profile",
   "@profileLoading": {"description": "Screen reader label of the profile loading skeleton. It is also the name announced when the profile opens.", "placeholders": {"login": {"type": "String"}}},
   "commonLoading": "Loading",
-  "@commonLoading": {"description": "Announced once to screen readers while content loads."}
+  "@commonLoading": {"description": "Announced once to screen readers while content loads."},
+  "repoCardUpdatedJustNow": "Updated just now",
+  "@repoCardUpdatedJustNow": {"description": "Repo card when the repository changed less than a minute ago."},
+  "repoCardUpdatedMinutes": "{count, plural, =1{Updated 1 minute ago} other{Updated {count} minutes ago}}",
+  "@repoCardUpdatedMinutes": {"description": "Repo card when the repository changed within the last hour.", "placeholders": {"count": {"type": "int"}}},
+  "repoCardUpdatedHours": "{count, plural, =1{Updated 1 hour ago} other{Updated {count} hours ago}}",
+  "@repoCardUpdatedHours": {"description": "Repo card when the repository changed within the last day.", "placeholders": {"count": {"type": "int"}}},
+  "repoCardUpdatedDays": "{count, plural, =1{Updated 1 day ago} other{Updated {count} days ago}}",
+  "@repoCardUpdatedDays": {"description": "Repo card when the repository changed within the last 30 days.", "placeholders": {"count": {"type": "int"}}},
+  "repoCardUpdatedOn": "Updated {date}",
+  "@repoCardUpdatedOn": {"description": "Repo card when the repository changed 30 or more days ago. The date is already formatted.", "placeholders": {"date": {"type": "String"}}},
+  "repoCardSemantics": "{name}, {description}, {stars, plural, =1{1 star} other{{stars} stars}}, written in {language}. {updated}. Opens repository.",
+  "@repoCardSemantics": {"description": "Screen reader label for a repository card that has a description and a language. {updated} is the update line the card shows, such as Updated 4 days ago; the description has no final period.", "placeholders": {"name": {"type": "String"}, "description": {"type": "String"}, "stars": {"type": "int", "format": "decimalPattern"}, "language": {"type": "String"}, "updated": {"type": "String"}}},
+  "repoCardSemanticsNoDescription": "{name}, {stars, plural, =1{1 star} other{{stars} stars}}, written in {language}. {updated}. Opens repository.",
+  "@repoCardSemanticsNoDescription": {"description": "Screen reader label for a repository card with no description. {updated} is the update line the card shows, such as Updated 4 days ago; the description has no final period.", "placeholders": {"name": {"type": "String"}, "stars": {"type": "int", "format": "decimalPattern"}, "language": {"type": "String"}, "updated": {"type": "String"}}},
+  "repoCardSemanticsNoLanguage": "{name}, {description}, {stars, plural, =1{1 star} other{{stars} stars}}. {updated}. Opens repository.",
+  "@repoCardSemanticsNoLanguage": {"description": "Screen reader label for a repository card with no language. {updated} is the update line the card shows, such as Updated 4 days ago; the description has no final period.", "placeholders": {"name": {"type": "String"}, "description": {"type": "String"}, "stars": {"type": "int", "format": "decimalPattern"}, "updated": {"type": "String"}}},
+  "repoCardSemanticsNameOnly": "{name}, {stars, plural, =1{1 star} other{{stars} stars}}. {updated}. Opens repository.",
+  "@repoCardSemanticsNameOnly": {"description": "Screen reader label for a repository card with no description and no language. {updated} is the update line the card shows, such as Updated 4 days ago; the description has no final period.", "placeholders": {"name": {"type": "String"}, "stars": {"type": "int", "format": "decimalPattern"}, "updated": {"type": "String"}}},
+  "repoCardReadOnlySemantics": "{name}, {description}, {stars, plural, =1{1 star} other{{stars} stars}}, written in {language}. {updated}.",
+  "@repoCardReadOnlySemantics": {"description": "Screen reader label for a repository card that cannot be opened yet. {updated} is the update line the card shows, such as Updated 4 days ago; the description has no final period.", "placeholders": {"name": {"type": "String"}, "description": {"type": "String"}, "stars": {"type": "int", "format": "decimalPattern"}, "language": {"type": "String"}, "updated": {"type": "String"}}},
+  "repoCardReadOnlySemanticsNoDescription": "{name}, {stars, plural, =1{1 star} other{{stars} stars}}, written in {language}. {updated}.",
+  "@repoCardReadOnlySemanticsNoDescription": {"description": "Screen reader label for a repository card that cannot be opened yet and has no description. {updated} is the update line the card shows, such as Updated 4 days ago; the description has no final period.", "placeholders": {"name": {"type": "String"}, "stars": {"type": "int", "format": "decimalPattern"}, "language": {"type": "String"}, "updated": {"type": "String"}}},
+  "repoCardReadOnlySemanticsNoLanguage": "{name}, {description}, {stars, plural, =1{1 star} other{{stars} stars}}. {updated}.",
+  "@repoCardReadOnlySemanticsNoLanguage": {"description": "Screen reader label for a repository card that cannot be opened yet and has no language. {updated} is the update line the card shows, such as Updated 4 days ago; the description has no final period.", "placeholders": {"name": {"type": "String"}, "description": {"type": "String"}, "stars": {"type": "int", "format": "decimalPattern"}, "updated": {"type": "String"}}},
+  "repoCardReadOnlySemanticsNameOnly": "{name}, {stars, plural, =1{1 star} other{{stars} stars}}. {updated}.",
+  "@repoCardReadOnlySemanticsNameOnly": {"description": "Screen reader label for a repository card that cannot be opened yet and has no description or language. {updated} is the update line the card shows, such as Updated 4 days ago; the description has no final period.", "placeholders": {"name": {"type": "String"}, "stars": {"type": "int", "format": "decimalPattern"}, "updated": {"type": "String"}}},
+  "repoDetailOpenInBrowser": "Open in browser",
+  "@repoDetailOpenInBrowser": {"description": "Tooltip for the button that opens this repository in the external browser."},
+  "repoDetailReload": "Reload",
+  "@repoDetailReload": {"description": "Tooltip for the button that reloads the repository page."},
+  "repoDetailLoadError": "Couldn't load this repository. Check your connection and try again.",
+  "@repoDetailLoadError": {"description": "Shown when the repository page fails to load."},
+  "repoDetailInvalidPath": "This repository address isn't valid. Go back to choose another repository.",
+  "@repoDetailInvalidPath": {"description": "Shown instead of the page when the owner or repository name in the address is not a valid GitHub name. Nothing can be retried."}
 }
 ```
 
