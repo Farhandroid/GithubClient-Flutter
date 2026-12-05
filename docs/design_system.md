@@ -306,6 +306,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 | offline | `Icons.cloud_off_rounded` | `bodyMedium` banner at top: `errorContainer` / `onErrorContainer`, radius `md` | — (cached data stays visible below) |
 
 - Centered column, max width 320, padding `xxl`. Icon 48 → `lg` → text → `xl` → button.
+- In a fixed-height area (profile, repository) it fills the area and scrolls when large text makes it taller, so "Try again" stays reachable. Inside a scroll view (user list) it keeps its natural height.
 - Error and offline text use `Semantics(liveRegion: true)`.
 - Each screen maps its `AsyncValue` to this widget, so all states look the same.
 
