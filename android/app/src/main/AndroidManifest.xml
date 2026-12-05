@@ -7,7 +7,7 @@
         </intent>
     </queries>
     <application
-        android:label="github_client_flutter"
+        android:label="GitHub Client"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
