@@ -90,8 +90,7 @@ final class _RingedAvatar extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSizes.avatarRing),
-        child: Semantics(
-          label: context.l10n.profileAvatarSemantics(profile.login),
+        child: ExcludeSemantics(
           child: UserAvatar(
             imageUrl: profile.avatarUrl,
             login: profile.login,

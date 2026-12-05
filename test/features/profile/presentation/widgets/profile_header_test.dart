@@ -60,6 +60,17 @@ void main() {
     );
   });
 
+  testWidgets('the avatar is decorative', (tester) async {
+    await tester.pumpApp(
+      const Scaffold(body: ProfileHeader(profile: profile)),
+      overrides: overrides,
+    );
+
+    expect(find.text('M'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'(^|\n)M($|\n)')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('Avatar')), findsNothing);
+  });
+
   testWidgets('uses the login when the name is missing', (tester) async {
     const unnamed = UserProfile(
       login: 'defunkt',
