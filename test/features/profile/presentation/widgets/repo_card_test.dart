@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/app/theme/app_colors.dart';
 import 'package:github_client_flutter/app/theme/app_radius.dart';
@@ -10,6 +11,7 @@ import 'package:github_client_flutter/features/profile/presentation/widgets/repo
 import 'package:github_client_flutter/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../helpers/focus_ring.dart';
 import '../../../../helpers/pump_app.dart';
 import '../../../../helpers/rendered_text.dart';
 
@@ -330,7 +332,9 @@ void main() {
     });
   }
 
-  testWidgets('a tappable row ends with an arrow', (tester) async {
+  testWidgets('a tappable row ends with an arrow and shows the focus ring', (
+    tester,
+  ) async {
     await tester.pumpApp(
       Scaffold(
         body: RepoCard(onTap: () {}, repository: repository),
@@ -338,6 +342,12 @@ void main() {
       overrides: overrides,
     );
     expect(find.byType(RowArrow), findsOneWidget);
+    expect(isFocusRingVisible(tester, find.byType(RepoCard)), isFalse);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+
+    expect(isFocusRingVisible(tester, find.byType(RepoCard)), isTrue);
   });
 
   testWidgets('a row that cannot be opened has no arrow', (tester) async {
