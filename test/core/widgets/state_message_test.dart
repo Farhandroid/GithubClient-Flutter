@@ -68,4 +68,70 @@ void main() {
     );
     expect(find.byType(FilledButton), findsNothing);
   });
+
+  testWidgets('scrolls to try again when large text overflows a short box', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 3.1;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    var retried = false;
+
+    await tester.pumpApp(
+      Center(
+        child: SizedBox(
+          height: 200,
+          child: StateMessage.error(
+            message: l10n.userListLoadError,
+            onRetry: () => retried = true,
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
+
+    await tester.ensureVisible(find.byType(FilledButton));
+    await tester.pump();
+    await tester.tap(find.byType(FilledButton));
+    expect(retried, isTrue);
+  });
+
+  testWidgets('stays centered in a box it fits', (tester) async {
+    await tester.pumpApp(
+      Center(
+        child: SizedBox(
+          height: 600,
+          child: StateMessage.empty(message: l10n.userListEmpty),
+        ),
+      ),
+    );
+
+    final box = tester.getRect(find.byType(SizedBox).first);
+    final column = tester.getRect(
+      find.descendant(
+        of: find.byType(StateMessage),
+        matching: find.byType(Column),
+      ),
+    );
+    expect(column.center.dy, moreOrLessEquals(box.center.dy, epsilon: 1));
+  });
+
+  testWidgets('keeps its natural height inside a scroll view', (tester) async {
+    await tester.pumpApp(
+      CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: StateMessage.empty(message: l10n.userListEmpty),
+          ),
+        ],
+      ),
+    );
+
+    expect(find.byType(SingleChildScrollView), findsNothing);
+    expect(
+      tester.getSize(find.byType(StateMessage)).height,
+      lessThan(tester.view.physicalSize.height / tester.view.devicePixelRatio),
+    );
+  });
 }

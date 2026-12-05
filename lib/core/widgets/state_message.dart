@@ -67,7 +67,7 @@ final class _Centered extends StatelessWidget {
         ? scheme.error
         : scheme.onSurfaceVariant;
 
-    return Padding(
+    final content = Padding(
       padding: const EdgeInsets.all(AppSpacing.xxl),
       child: Center(
         child: ConstrainedBox(
@@ -98,6 +98,23 @@ final class _Centered extends StatelessWidget {
           ),
         ),
       ),
+    );
+
+    // Fills a bounded height (profile, repository) and scrolls when large
+    // text makes it taller; inside a scroll view (user list) it keeps its
+    // natural height.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (!constraints.hasBoundedHeight) {
+          return content;
+        }
+        return SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: content,
+          ),
+        );
+      },
     );
   }
 }

@@ -1,0 +1,126 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'accessibility_guidelines.dart';
+
+void main() {
+  test('covers both themes, every window and text scale, and bold text', () {
+    final descriptions = accessibilityVariants.map((v) => v.description);
+
+    expect(accessibilityVariants, hasLength(50));
+    expect(descriptions.toSet(), hasLength(accessibilityVariants.length));
+    expect(accessibilityVariants.map((v) => v.themeMode).toSet(), {
+      ThemeMode.light,
+      ThemeMode.dark,
+    });
+    expect(
+      accessibilityVariants.map((v) => v.windowSize).toSet(),
+      accessibilityWindowSizes.values.toSet(),
+    );
+    expect(
+      accessibilityVariants.map((v) => v.textScale).toSet(),
+      accessibilityTextScales.toSet(),
+    );
+    expect(
+      accessibilityVariants.where((v) => v.isBoldText).map((v) => v.textScale),
+      everyElement(lessThanOrEqualTo(2)),
+    );
+  });
+
+  test('describes a variant in words', () {
+    const variant = AccessibilityVariant(
+      themeMode: ThemeMode.dark,
+      windowName: 'small phone',
+      windowSize: Size(360, 640),
+      textScale: 2,
+      isBoldText: true,
+    );
+
+    expect(variant.description, 'dark, small phone, 200% text, bold text');
+  });
+
+  testWidgets('applies the window and text settings to the app', (
+    tester,
+  ) async {
+    const variant = AccessibilityVariant(
+      themeMode: ThemeMode.light,
+      windowName: 'small phone landscape',
+      windowSize: Size(640, 360),
+      textScale: 3.1,
+      isBoldText: true,
+    );
+    late MediaQueryData media;
+
+    variant.apply(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            media = MediaQuery.of(context);
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+
+    expect(media.size, const Size(640, 360));
+    expect(media.textScaler.scale(10), 31);
+    expect(media.boldText, isTrue);
+  });
+
+  testWidgets('passes a screen that meets the guidelines', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: FilledButton(onPressed: () {}, child: const Text('Go')),
+          ),
+        ),
+      ),
+    );
+
+    await expectMeetsAccessibilityGuidelines(tester);
+  });
+
+  testWidgets('fails a screen that overflows', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 100,
+            height: 10,
+            child: Column(children: [SizedBox(height: 40)]),
+          ),
+        ),
+      ),
+    );
+
+    await expectLater(
+      expectMeetsAccessibilityGuidelines(tester),
+      throwsA(isA<TestFailure>()),
+    );
+  });
+
+  testWidgets('fails a tap target that is too small', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SizedBox.square(
+            dimension: 20,
+            child: Semantics(
+              label: 'Tiny',
+              button: true,
+              onTap: () {},
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await expectLater(
+      expectMeetsAccessibilityGuidelines(tester),
+      throwsA(isA<TestFailure>()),
+    );
+  });
+}

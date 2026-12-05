@@ -1,0 +1,131 @@
+# Accessibility
+
+The app targets **WCAG 2.2 level AA** on Android and iOS. JIS X 8341-3:2016 follows WCAG 2.0, so meeting WCAG 2.2 AA also meets it. Accessibility is a design constraint: every screen state is checked by tests, and a change that breaks a check does not merge.
+
+This file holds the audit, the decisions made from it, the plan that fixes it, and how accessibility is tested. Each fix PR updates the status of its items here.
+
+## 1. Audit
+
+Audited on `develop` at `1a5b8d5` (after PR #33), on 2026-12-05:
+
+- **Semantics trees** of every screen state (what VoiceOver and TalkBack read), from widget tests.
+- **A guideline matrix:** 15 states × 2 themes × 4 window sizes × 100%, 200% and 310% text × Bold Text, using Flutter's tap target, label and contrast guidelines plus an overflow check.
+- **iOS simulator** (iPhone 17 Pro, iOS 27): Bold Text before and after.
+- **Android emulator** (Pixel 8, API 36): the accessibility tree TalkBack reads, list → profile → repository.
+
+VoiceOver itself could not be driven during the audit, so items marked "device check" still need a person with VoiceOver on. Screenshots and dumps are kept outside the repository.
+
+Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Severity: blocker, major, minor.
+
+### A. Known issues
+
+| # | Item | WCAG | Status | Evidence | Severity | Fix | PR |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A1 | Screen announcement on push | 2.4.2, 4.1.2 | Fail | No semantics node has `namesRoute`. Screens have no app bar, so VoiceOver lands on "Back, button" with no screen name and TalkBack announces nothing. | Blocker | Mark each screen title as the route name: "People", the profile name, the repository name. | 034 |
+| A2 | Bold Text (iOS) / font weight (Android) | 1.4.4 | Fail | With Bold Text on, `Text` sets `fontWeight: w700`, but every style pins `fontVariations` `wght` to 400 or 600 (`app_typography.dart`, `app_text_styles.dart`). On the simulator the status bar turns bold and the app is pixel-identical. | Major | When `MediaQuery.boldTextOf` is true, `wght` 400 → 600 and 600 → 700; register 700 for both fonts. | 035 |
+| A3 | Non-text contrast of tappable surfaces | 1.4.11 | Partial | Cards on the page are 1.08:1 (Day) and 1.10:1 (Night). What shows each surface is tappable: **user rows**, the arrow chip icon (7.95:1, pass); **SoftIconButton**, its icon (18.5:1, pass); **repo rows**, nothing (divider 1.24:1); **stat card**, not tappable, but looks like the cards that are. | Minor | Repo rows get a trailing chevron like user rows. | 040 |
+
+### B. Screen reader
+
+| # | Item | WCAG | Status | Evidence | Severity | Fix | PR |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| B4 | Swipe walk and focus order | 1.3.2, 2.4.3 | Device check | TalkBack tree. **List:** "Good evening", "People", "All users", "mojombo, opens profile, Button", …. **Profile:** "Back", "Avatar of mojombo", "Tom Preston-Werner", "@mojombo", "25,187 followers", "11 following", "66 repositories", "Repositories", the repository rows, the end of the list. **Repository:** "Back", "god", "mojombo", "Open in browser", "Reload", then GitHub's page. | — | Covered by the items below. | 034 |
+| B5 | One focus stop per row; decorative items excluded | 1.1.1, 1.3.1 | Partial | Rows are one node each; icons, dividers, skeleton bones and the backdrop are excluded. The profile avatar reads "Avatar of mojombo" plus the fallback letter ("M") while the image loads or fails. | Minor | Profile avatar becomes decorative (excluded from semantics). | 034 |
+| B6 | Numbers read in full | 1.3.1 | Partial | Stats read "25,187 followers" (pass). Stars read "3254 stars", with no grouping, because the plural has no `decimalPattern`. There is no separate language dot (pass). | Minor | Add `format: decimalPattern` to `stars` in the `repoCard*` strings. | 039 |
+| B7 | Headings | 1.3.1, 2.4.6 | Pass | "People", "All users", the profile name, "Repositories" and the repository name are headings. | — | — | — |
+| B8 | Focus after navigation and after back | 2.4.3 | Device check | Focus after a push depends on A1. Flutter does not return screen reader focus to the opened row after back; it likely starts at the top. Scroll position is kept. | Minor | Fix A1, then check on a device. Returning focus to the row has no reliable Flutter API. | 034 |
+| B9 | Loading, errors and state changes announced once | 4.1.3 | Fail | Only the error message is a live region. Not announced: rate limit, empty, not found, loading more, the next-page error, and a reload (the progress bar has no semantics). Skeletons expose one "Loading" label with the bones excluded (pass). | Major | Announce each state once when it appears; label the reload progress bar. | 036 |
+| B10 | Rate-limit countdown is not spoken every tick | 2.2.2, 4.1.3 | Pass | The countdown updates once a minute and is not a live region. A live region on that text would re-announce every minute on Android, so B9 must announce once instead. | — | Keep it this way in B9. | 036 |
+| B11 | Repository skeleton hides the page from screen readers | 1.3.2, 4.1.2 | Fail | While the skeleton is up, the web view is still in the semantics tree next to "Loading". The skeleton's `ColoredBox` blocks taps, including during its 200 ms fade. | Minor | Exclude the web view from semantics while the skeleton shows; stop blocking taps once the page has finished. | 036 |
+| B12 | Labels for back, open in browser, reload, retry; disabled state | 4.1.2 | Pass | "Back", "Open in browser", "Reload", "Try again". Disabled buttons have an enabled state that is off, so they are announced as disabled. | — | — | — |
+
+### C. Every age and confidence level
+
+| # | Item | WCAG | Status | Evidence | Severity | Fix | PR |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| C13 | Large text: no overflow | 1.4.4, 1.4.10 | **Fixed (033)** | The profile and repository error, not-found and rate-limit messages overflowed on a landscape phone at 200% (by 32–128 px), and on phones and tablets at 310% (by up to 510 px). The user list passed everywhere. | Major | `StateMessage` scrolls when its height is bounded and it does not fit. | 033 |
+| C13b | Large text: no truncated content | 1.4.4 | Fail | Logins, the profile name and repository names are cut to 1 line, the bio and descriptions to 3. At 200% on a small phone most logins are cut. The full text is only in screen reader labels. | Major | Above 1.3× text: names up to 2 lines; bio and descriptions unlimited. | 038 |
+| C14 | Plain language | 3.3.3 | Partial | "GitHub limit reached" is jargon. "No users to show." and "{login} wasn't found." give no next step. An invalid repository path says "Try again" with no button. | Major (invalid path), minor | New strings that say what happened and what to do next; retry wherever it can work. | 039 |
+| C15 | Tap targets and gestures | 2.5.8 | Pass | Tap target guidelines pass in every variant; icon buttons are 48 dp with an 8 dp gap; every action has a visible control. | — | — | — |
+| C16 | Contrast | 1.4.3, 1.4.11 | Partial | The text contrast guideline passes everywhere, including on the backdrop. The progress bar is 5.9:1 (Day) and 13:1 (Night). The focus overlay is 1.29:1 (Day) and 1.40:1 (Night): see C20. Disabled controls are exempt. | See C20 | — | 040 |
+| C17 | Color is never the only signal | 1.4.1 | Pass | Stars have a count, the language is text, errors have text and an icon, and the disabled state is in semantics. | — | — | — |
+| C18 | Reduce motion | 2.3.3 (AAA), 2.2.2 | Partial | Shimmer and the skeleton fade respect it. Page transitions, the theme cross-fade (200 ms), the indeterminate progress bar and ink ripples still move. | Minor | No page or theme animation when animations are disabled. | Later |
+| C19 | iOS Increase Contrast and Smart Invert | — | Info | No high-contrast theme, so Increase Contrast changes nothing. Smart Invert inverts avatars, because Flutter draws one surface and cannot exclude images. | Minor | High-contrast theme. | Later |
+| C20 | Keyboard and switch access | 2.4.7, 1.4.11 | Fail | Every action is reachable and Enter/Space activate it, but the only focus indicator is a 12% overlay (about 1.3:1). | Major | A 2 dp `primary` focus ring (≥ 3:1) on `SurfaceCard`, repo rows and `SoftIconButton`. | 040 |
+
+### D. Tests
+
+| # | Item | Status | Evidence | Severity | Fix | PR |
+| --- | --- | --- | --- | --- | --- | --- |
+| D21 | Guideline tests on every screen and state | **Fixed (033)** | Each screen checked only its loaded state, in Day, on one phone, at 100% text, though design system §11 asked for more. | Major | Shared helper (§4) on every state of every screen. | 033 |
+| D22 | End-to-end flow | Fail | No `integration_test`. | Major | One test walks list → profile → repository → back against fake repositories and a fake web view, checking the guidelines and the route name on each screen. CI runs it on an Android emulator (ubuntu) and an iOS simulator (macOS) for every PR into develop, not as a required check yet. | 037 |
+
+### E. Also found
+
+| # | Item | WCAG | Status | Evidence | Severity | Fix | PR |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| E1 | App name | 3.2.4 | Fail | The Android label is `github_client_flutter` (TalkBack reads the underscores) and the iOS display name is "Github Client Flutter"; inside the app it is "GitHub Client". | Minor | "GitHub Client" everywhere. | 039 |
+| E2 | Repository heading order | 2.4.3 | Device check | In the widget test the owner is read before the repository name; on the Android emulator the order is right. | Minor | One heading node for the name and owner. | 034 |
+| E3 | Repository row label | 1.3.1 | Fail | The label skips the visible "Updated …" and reads doubled punctuation ("parser.,"). | Minor | Add the update time; drop a trailing period from the description. | 039 |
+| E4 | Language of the content | 3.1.1 | Device check | The app is English only. A phone set to Japanese may read it with a Japanese voice. | Minor | Check on a device; mark the content as English if needed. | 039 |
+
+## 2. Decisions
+
+Approved by the owner on 2026-12-05:
+
+- **Bold Text:** when `MediaQuery.boldTextOf` is true, `wght` 400 → 600 and 600 → 700. 700 is registered in `pubspec.yaml` for both fonts.
+- **Focus:** a 2 dp `primary` focus ring (≥ 3:1) on `SurfaceCard`, repo rows and `SoftIconButton`. Repo rows get a trailing chevron like user rows.
+- **Large text** (text scale > 1.3): names up to 2 lines; bio and descriptions unlimited.
+- **Profile avatar:** decorative, excluded from semantics.
+- **App name:** "GitHub Client" everywhere (Android label, iOS display name).
+- **Copy:** new strings are drafted in PR 039 and reviewed there.
+- **Integration test:** `integration_test`, run in CI on an Android emulator (ubuntu) and an iOS simulator (macOS) for every PR into develop. Not a required check yet.
+
+## 3. Plan
+
+| PR | Branch | Items | Status |
+| --- | --- | --- | --- |
+| 033 | `test/033-a11y-test-harness` | This file, the shared guideline test helper (D21), `StateMessage` overflow (C13) | In review |
+| 034 | screen announcements | A1, B4, B5, B8, E2 | Planned |
+| 035 | bold text | A2 | Planned |
+| 036 | status announcements | B9, B10, B11 | Planned |
+| 037 | integration flow | D22 | Planned |
+| 038 | large-text wrapping | C13b | Planned |
+| 039 | accessibility copy | C14, B6, E1, E3, E4 | Planned |
+| 040 | focus indicator and repo-row chevron | C20, A3, C16 | Planned |
+| Later, optional | reduce motion | C18 | — |
+| Later | high-contrast theme | C19 | Not now |
+
+## 4. How accessibility is tested
+
+### Guideline matrix (every screen state)
+
+`test/helpers/accessibility_guidelines.dart` adds one widget test per variant for a screen state:
+
+```dart
+testAccessibilityGuidelines('rate limit', (tester, themeMode) async {
+  stubRateLimit();
+  await pumpScreen(tester, themeMode: themeMode);
+  await tester.pump();
+});
+```
+
+- **Variants** (50 per state): Day and Night × five windows (360×640, 640×360, 412×915, 915×412, 1280×800) × 100%, 200% and 310% text, with Bold Text at 100% and 200%. 310% is the largest iOS accessibility size; Android stops at 200%.
+- **Checks:** no exception during the pump (overflow included), then `androidTapTargetGuideline`, `iOSTapTargetGuideline`, `labeledTapTargetGuideline` and `textContrastGuideline`.
+- The variant sets the window and the platform text settings (`textScaleFactorTestValue`, `accessibilityFeaturesTestValue`) and resets them after the test, so screens read them through `MediaQuery` as they do on a device.
+- **States covered:** user list (loading, loaded, loading more, next-page error, next-page rate limit, error, empty, rate limit), profile (loading, loaded, no repositories, error, not found, rate limit), repository (first load, loaded, reloading, error, invalid path).
+- A new screen or state adds a `testAccessibilityGuidelines` call in its screen test.
+- Each state also asserts that it reached that state (for example the error text is shown), so a stub that lands on another state fails instead of checking the wrong screen.
+- The guidelines check what is on screen. States whose content starts below the fold scroll to it first (the user list's next-page states); other content below the fold is covered at sizes where it fits.
+
+### Semantics tests
+
+Widget tests assert semantics directly where the guidelines cannot: labels (`find.bySemanticsLabel`), headings, live regions and enabled state (`isSemantics(...)`), and that decorative widgets are excluded.
+
+### What tests cannot check
+
+- What VoiceOver and TalkBack actually say, and where focus lands after navigation.
+- Platform settings that Flutter does not pass to `MediaQuery`, such as Smart Invert.
+- GitHub's own page inside the web view.
+
+Before release, walk list → profile → repository → back with VoiceOver (iOS) and TalkBack (Android), at the largest text size and with Bold Text on, in both themes.
