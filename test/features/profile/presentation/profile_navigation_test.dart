@@ -167,13 +167,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.byType(RepoCard), findsOneWidget);
-    expect(
-      tester.getSemantics(find.byType(RepoCard)),
-      isSemantics(
-        label: l10n.repoCardSemanticsNoDescription('god', 2, 'Ruby'),
-        isButton: true,
-      ),
-    );
+    final card = tester.getSemantics(find.byType(RepoCard));
+    expect(card, isSemantics(isButton: true));
+    expect(card.label, startsWith('god, 2 stars, written in Ruby. Updated '));
+    expect(card.label, endsWith('. Opens repository.'));
     await tester.tap(find.byType(RepoCard));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

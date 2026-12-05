@@ -40,10 +40,15 @@ final class RepoCard extends ConsumerWidget {
     final metaStyle = theme.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
+    final updated = relativeUpdateLabel(
+      l10n,
+      repository.updatedAt,
+      ref.watch(clockProvider)(),
+    );
 
     return Semantics(
       button: onTap != null,
-      label: _semantics(l10n),
+      label: _semantics(l10n, updated),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -97,14 +102,7 @@ final class RepoCard extends ConsumerWidget {
                                 children: [
                                   if (language != null && language.isNotEmpty)
                                     Text(language, style: metaStyle),
-                                  Text(
-                                    relativeUpdateLabel(
-                                      l10n,
-                                      repository.updatedAt,
-                                      ref.watch(clockProvider)(),
-                                    ),
-                                    style: metaStyle,
-                                  ),
+                                  Text(updated, style: metaStyle),
                                 ],
                               ),
                             ],
@@ -145,61 +143,72 @@ final class RepoCard extends ConsumerWidget {
     );
   }
 
-  String _semantics(AppLocalizations l10n) {
-    final description = repository.description;
+  String _semantics(AppLocalizations l10n, String updated) {
+    final description = _withoutFinalPeriod(repository.description ?? '');
     final language = repository.language;
-    final hasDescription = description != null && description.isNotEmpty;
+    final hasDescription = description.isNotEmpty;
     final hasLanguage = language != null && language.isNotEmpty;
+    final name = repository.name;
+    final stars = repository.stars;
     if (onTap == null) {
       if (hasDescription && hasLanguage) {
         return l10n.repoCardReadOnlySemantics(
-          repository.name,
+          name,
           description,
-          repository.stars,
+          stars,
           language,
+          updated,
         );
       }
       if (hasDescription) {
         return l10n.repoCardReadOnlySemanticsNoLanguage(
-          repository.name,
+          name,
           description,
-          repository.stars,
+          stars,
+          updated,
         );
       }
       if (hasLanguage) {
         return l10n.repoCardReadOnlySemanticsNoDescription(
-          repository.name,
-          repository.stars,
+          name,
+          stars,
           language,
+          updated,
         );
       }
-      return l10n.repoCardReadOnlySemanticsNameOnly(
-        repository.name,
-        repository.stars,
-      );
+      return l10n.repoCardReadOnlySemanticsNameOnly(name, stars, updated);
     }
     if (hasDescription && hasLanguage) {
       return l10n.repoCardSemantics(
-        repository.name,
+        name,
         description,
-        repository.stars,
+        stars,
         language,
+        updated,
       );
     }
     if (hasDescription) {
       return l10n.repoCardSemanticsNoLanguage(
-        repository.name,
+        name,
         description,
-        repository.stars,
+        stars,
+        updated,
       );
     }
     if (hasLanguage) {
       return l10n.repoCardSemanticsNoDescription(
-        repository.name,
-        repository.stars,
+        name,
+        stars,
         language,
+        updated,
       );
     }
-    return l10n.repoCardSemanticsNameOnly(repository.name, repository.stars);
+    return l10n.repoCardSemanticsNameOnly(name, stars, updated);
+  }
+
+  /// The label puts its own punctuation after the description, so a final
+  /// period would be read twice ("parser.,").
+  static String _withoutFinalPeriod(String description) {
+    return description.trim().replaceFirst(RegExp(r'\.+$'), '');
   }
 }

@@ -49,7 +49,6 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
     super.initState();
     _pageUri = repositoryPageUri(widget.owner, widget.name);
     if (_pageUri == null) {
-      _error = true;
       _showSkeleton = false;
       return;
     }
@@ -114,10 +113,13 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
   }
 
   Widget _body(BuildContext context) {
+    if (_pageUri == null) {
+      return StateMessage.error(message: context.l10n.repoDetailInvalidPath);
+    }
     if (_error) {
       return StateMessage.error(
         message: context.l10n.repoDetailLoadError,
-        onRetry: _controller == null ? null : _reload,
+        onRetry: _reload,
       );
     }
 
