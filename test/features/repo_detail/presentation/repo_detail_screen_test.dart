@@ -584,7 +584,8 @@ void main() {
   testWidgets('does not load an invalid repository path', (tester) async {
     await pumpScreen(tester, owner: 'bad name');
 
-    expect(find.text(l10n.repoDetailLoadError), findsOneWidget);
+    expect(find.text(l10n.repoDetailInvalidPath), findsOneWidget);
+    expect(find.text(l10n.repoDetailLoadError), findsNothing);
     expect(platform.controller, isNull);
     expect(find.byType(WebViewWidget), findsNothing);
     expect(find.text(l10n.commonTryAgain), findsNothing);
@@ -657,7 +658,7 @@ void main() {
         name: '..',
         themeMode: themeMode,
       );
-      expect(find.text(l10n.repoDetailLoadError), findsOneWidget);
+      expect(find.text(l10n.repoDetailInvalidPath), findsOneWidget);
     });
   });
 }

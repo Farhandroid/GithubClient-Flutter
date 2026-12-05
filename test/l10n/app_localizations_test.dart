@@ -10,11 +10,11 @@ void main() {
     expect(l10n.profileFollowers(1234), '1,234 followers');
     expect(
       l10n.stateRateLimitMessage(1),
-      'GitHub limit reached. Try again in 1 minute.',
+      'GitHub is limiting requests for now. You can try again in 1 minute.',
     );
     expect(
       l10n.stateRateLimitMessage(12),
-      'GitHub limit reached. Try again in 12 minutes.',
+      'GitHub is limiting requests for now. You can try again in 12 minutes.',
     );
   });
 
