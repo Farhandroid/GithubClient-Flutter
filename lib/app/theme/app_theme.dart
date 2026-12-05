@@ -9,15 +9,27 @@ import 'package:github_client_flutter/app/theme/app_typography.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class AppTheme {
-  static ThemeData light() => _theme(lightColorScheme, AppColors.light);
+  /// Day. [isBoldText] draws every style one weight step heavier.
+  static ThemeData light({bool isBoldText = false}) {
+    return _theme(lightColorScheme, AppColors.light, isBoldText: isBoldText);
+  }
 
-  static ThemeData dark() => _theme(darkColorScheme, AppColors.dark);
+  /// Night. [isBoldText] draws every style one weight step heavier.
+  static ThemeData dark({bool isBoldText = false}) {
+    return _theme(darkColorScheme, AppColors.dark, isBoldText: isBoldText);
+  }
 
-  static ThemeData _theme(ColorScheme colorScheme, AppColors colors) {
+  static ThemeData _theme(
+    ColorScheme colorScheme,
+    AppColors colors, {
+    required bool isBoldText,
+  }) {
     final base = ThemeData(
       colorScheme: colorScheme,
       fontFamily: AppFonts.sans,
-      textTheme: AppTypography.textTheme,
+      textTheme: isBoldText
+          ? AppTypography.boldTextTheme
+          : AppTypography.textTheme,
       useMaterial3: true,
     );
 
@@ -55,7 +67,7 @@ abstract final class AppTheme {
       ),
       extensions: <ThemeExtension<dynamic>>[
         colors,
-        AppTextStyles.fromColorScheme(colorScheme),
+        AppTextStyles.fromColorScheme(colorScheme, isBoldText: isBoldText),
       ],
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

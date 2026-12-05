@@ -24,6 +24,26 @@ void main() {
     });
   }
 
+  test('bold text makes every mono style one weight step heavier', () {
+    final regular = AppTextStyles.fromColorScheme(lightColorScheme);
+    final bold = AppTextStyles.fromColorScheme(
+      lightColorScheme,
+      isBoldText: true,
+    );
+
+    for (final (from, to) in [
+      (regular.monoSmall, bold.monoSmall),
+      (regular.monoLabel, bold.monoLabel),
+      (regular.statValue, bold.statValue),
+    ]) {
+      final weight = AppFonts.boldTextWeight(from.fontWeight!);
+      expect(to.fontWeight, weight);
+      expect(to.fontVariations, AppFonts.weight(weight));
+      expect(to.fontSize, from.fontSize);
+      expect(to.color, from.color);
+    }
+  });
+
   test('copyWith replaces only the given style', () {
     final styles = AppTextStyles.fromColorScheme(lightColorScheme);
     const replacement = TextStyle(fontSize: 1);

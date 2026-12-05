@@ -28,4 +28,30 @@ void main() {
     }
     expect(theme.headlineMedium?.letterSpacing, -0.5);
   });
+
+  test('the bold text theme is one weight step heavier', () {
+    final regular = AppTypography.textTheme;
+    final bold = AppTypography.boldTextTheme;
+    final pairs = <String, (TextStyle?, TextStyle?)>{
+      'headlineMedium': (regular.headlineMedium, bold.headlineMedium),
+      'titleLarge': (regular.titleLarge, bold.titleLarge),
+      'titleMedium': (regular.titleMedium, bold.titleMedium),
+      'titleSmall': (regular.titleSmall, bold.titleSmall),
+      'bodyLarge': (regular.bodyLarge, bold.bodyLarge),
+      'bodyMedium': (regular.bodyMedium, bold.bodyMedium),
+      'bodySmall': (regular.bodySmall, bold.bodySmall),
+      'labelLarge': (regular.labelLarge, bold.labelLarge),
+      'labelMedium': (regular.labelMedium, bold.labelMedium),
+      'labelSmall': (regular.labelSmall, bold.labelSmall),
+    };
+
+    for (final MapEntry(key: name, value: (from, to)) in pairs.entries) {
+      final weight = AppFonts.boldTextWeight(from!.fontWeight!);
+      expect(to?.fontWeight, weight, reason: name);
+      expect(to?.fontVariations, AppFonts.weight(weight), reason: name);
+      expect(to?.fontSize, from.fontSize, reason: name);
+      expect(to?.height, from.height, reason: name);
+      expect(to?.letterSpacing, from.letterSpacing, reason: name);
+    }
+  });
 }
