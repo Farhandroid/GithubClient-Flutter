@@ -140,6 +140,7 @@ Weights are **400 and 600 only**, plus **700 for Bold Text**: when the system Bo
 Text rules:
 
 - Never fix a text container's height. Use `maxLines` + `TextOverflow.ellipsis`, so 200% text scale wraps instead of clipping.
+- **Line limits follow the text size** (`AppTextLines`, `lib/app/theme/app_text_lines.dart`). Up to 130% text, names (logins, profile names, repository names and owners) take 1 line and long text (bios, descriptions) up to 3, with an ellipsis. Above 130%, names take up to 2 lines and long text is never cut (no ellipsis: an ellipsis without a line limit cuts after the first line). The scale is read at the body size (15), because Android scales small text more.
 - Max lines: names 1, descriptions and bio 3, error messages unlimited.
 - Numbers ≥ 1000 are compacted (`1.2k`, `34k`, `1.1M`) by a formatter in `lib/core/`, with unit tests.
 
@@ -251,7 +252,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 
 - A `SurfaceCard` with radius `md`, padding `lg` horizontal and `md` vertical (row height 64 ≥ tap target).
 - Avatar `avatarList` (40) as a rounded square, radius `sm`. Loading/failed: `primaryContainer` with the login's first letter (uppercase) in `titleMedium` / `onPrimaryContainer`.
-- Login: `titleMedium`, `onSurface`, 1 line with ellipsis. Avatar ↔ text gap `lg`.
+- Login: `titleMedium`, `onSurface`, a name line limit (§4) with ellipsis. Avatar ↔ text gap `lg`.
 - Trailing, only when tappable: a `rowArrow` (32) circle in `primaryContainer` holding `Icons.arrow_forward_rounded` (`iconSmall`, `onPrimaryContainer`), gap `sm`. Excluded from semantics.
 - No dividers: the cards and the `sm` gap separate rows.
 - Semantics: one button node, label `"<login>, opens profile"`. Without `onTap` it is plain text with no ink.
@@ -270,7 +271,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 ### Repository screen
 
 - No app bar. `Scaffold` → `PageBackdrop` (Night glow top-end) → `SafeArea` → header, `md` gap, the reload progress bar, then the web view filling the rest.
-- **Header** (padding `lg` / `sm` top): back `SoftIconButton` (`chevron_left_rounded`, Material `backButtonTooltip`), `md` gap, then the repository name in `titleMedium` / `onSurface` (1 line) over the owner in `monoSmall` (1 line), merged into one heading node that names the route, so the name is always read before the owner, then open in browser (`open_in_new_rounded`, `repoDetailOpenInBrowser`) and reload (`refresh_rounded`, `repoDetailReload`) `SoftIconButton`s, `sm` apart. Both are disabled when the repository path is invalid.
+- **Header** (padding `lg` / `sm` top): back `SoftIconButton` (`chevron_left_rounded`, Material `backButtonTooltip`), `md` gap, then the repository name in `titleMedium` / `onSurface` over the owner in `monoSmall` (each a name line limit, §4), merged into one heading node that names the route, so the name is always read before the owner, then open in browser (`open_in_new_rounded`, `repoDetailOpenInBrowser`) and reload (`refresh_rounded`, `repoDetailReload`) `SoftIconButton`s, `sm` apart. Both are disabled when the repository path is invalid.
 - **Web view:** full width with square corners, flush under the header, filling the rest of the screen. Its native background is the theme `surface` (updated when the theme changes, without reloading), so it never shows white before GitHub's page draws. It is never clipped or rounded, because clipping a native web view costs extra on Android and can flicker.
 - **Back** goes back inside the web view first, then leaves the screen (system back too).
 - **Reloading after the first page:** a `LinearProgressIndicator` (theme colors) above the web view, labelled `commonLoading` and announced once (`StateAnnouncement`).
@@ -281,7 +282,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 
 - Centered column, padding `lg`.
 - Avatar `avatarProfile` (104) as a rounded square (radius `xl`), inside an `avatarRing` (4) ring of `surfaceContainerLow` with the card shadow. Decorative: excluded from semantics, because the name heading follows it.
-- Name `headlineMedium` / `onSurface` (login when the name is empty), 1 line, marked as a heading that names the route (the screen has no app bar); `@login` in `monoSmall`; bio `bodyLarge` / `onSurface`, max 3 lines, hidden if empty. All centered.
+- Name `headlineMedium` / `onSurface` (login when the name is empty), a name line limit (§4), marked as a heading that names the route (the screen has no app bar); `@login` in `monoSmall`, a name line limit; bio `bodyLarge` / `onSurface`, a long-text line limit, hidden if empty. All centered.
 - Spacing: avatar → name `xl`, name → login `xs`, login → bio `lg`, then `xl` to the stats card.
 - **Stats card:** one `SurfaceCard` (radius `lg`, padding `xl` vertical, `sm` horizontal). Followers, following and repos each show the compact number in `statValue` over a caption (`profileStat…`) in `bodySmall` / `onSurfaceVariant`. Side by side with `VerticalDivider`s when the card is at least `textScaler.scale(statRowMinWidth)` wide; otherwise stacked with `Divider`s, so 200% text never clips. Each stat is one semantics node with the full plural, e.g. `"24,000 followers"`.
 
@@ -289,7 +290,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 
 - One row of the repositories group; the group draws the surface and shadow. A transparent `Material` + `InkWell` whose ripple is clipped to the row's `borderRadius`; `showDivider` adds a `Divider` inset `xl` on both sides.
 - Padding `xl` horizontal, `lg` vertical; min height `tapTarget`.
-- Name `titleMedium` / `onSurface`, 1 line. Description `bodyMedium` / `onSurfaceVariant`, max 3 lines, hidden if empty.
+- Name `titleMedium` / `onSurface`, a name line limit. Description `bodyMedium` / `onSurfaceVariant`, a long-text line limit, hidden if empty (§4).
 - Meta (`Wrap`, spacing `md`): language and "Updated …" in `bodySmall` / `onSurfaceVariant`.
 - Top right: `Icons.star_rounded` (`iconSmall`, `AppColors.star`) + count in `monoLabel`.
 - Whole row is one tap target. Semantics: `"<name>, <description>, <stars> stars, written in <language>. Opens repository."`

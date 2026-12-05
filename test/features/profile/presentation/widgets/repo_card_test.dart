@@ -10,6 +10,7 @@ import 'package:github_client_flutter/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/pump_app.dart';
+import '../../../../helpers/rendered_text.dart';
 
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
@@ -46,6 +47,57 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final (textScale, nameLines, descriptionLines) in [
+    (1.0, 1, 3),
+    (2.0, 2, null),
+  ]) {
+    final percent = (textScale * 100).round();
+    testWidgets('at $percent% text the name takes up to $nameLines line(s) '
+        'and the description up to '
+        '${descriptionLines ?? 'any number of'} lines', (tester) async {
+      tester.view
+        ..physicalSize = const Size(360, 640)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final longRepository = Repository(
+        id: 2,
+        name: 'god-process-monitoring-framework-written-in-ruby',
+        description:
+            'A process monitoring framework that keeps your services '
+            'running and restarts them when they crash, use too much '
+            'memory or stop answering. Configured in plain Ruby, with '
+            'notifications by email, chat and webhooks when it acts.',
+        language: 'Ruby',
+        stars: 2,
+        updatedAt: now,
+        isFork: false,
+        htmlUrl: 'https://github.com/mojombo/god',
+      );
+
+      await tester.pumpApp(
+        Scaffold(
+          body: SingleChildScrollView(
+            child: RepoCard(onTap: () {}, repository: longRepository),
+          ),
+        ),
+        overrides: overrides,
+      );
+
+      final name = find.text(longRepository.name);
+      final description = find.text(longRepository.description!);
+      expect(renderedParagraph(tester, name).maxLines, nameLines);
+      expect(renderedLineCount(tester, name), nameLines);
+      expect(renderedParagraph(tester, description).maxLines, descriptionLines);
+      expect(
+        renderedParagraph(tester, description).didExceedMaxLines,
+        descriptionLines != null,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('without onTap it is not a button', (tester) async {
     await tester.pumpApp(
