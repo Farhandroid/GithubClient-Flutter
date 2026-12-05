@@ -58,7 +58,7 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Se
 | # | Item | Status | Evidence | Severity | Fix | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | D21 | Guideline tests on every screen and state | **Fixed (033)** | Each screen checked only its loaded state, in Day, on one phone, at 100% text, though design system §11 asked for more. | Major | Shared helper (§4) on every state of every screen. | 033 |
-| D22 | End-to-end flow | Fail | No `integration_test`. | Major | One test walks list → profile → repository → back against fake repositories and a fake web view, checking the guidelines and the route name on each screen. CI runs it on an Android emulator (ubuntu) and an iOS simulator (macOS) for every PR into develop, not as a required check yet. | 037 |
+| D22 | End-to-end flow | Fixed (037) | No `integration_test`. Fixed: `integration_test/app_flow_test.dart`, run by `.github/workflows/integration.yml` on every pull request; text contrast stays in the matrix (§4). | Major | One test walks list → profile → repository → back against fake repositories and a fake web view, checking the guidelines and the route name on each screen. CI runs it on an Android emulator (ubuntu) and an iOS simulator (macOS) for every PR into develop, not as a required check yet. | 037 |
 
 ### E. Also found
 
@@ -79,7 +79,7 @@ Approved by the owner on 2026-12-05:
 - **Profile avatar:** decorative, excluded from semantics.
 - **App name:** "GitHub Client" everywhere (Android label, iOS display name).
 - **Copy:** new strings are drafted in PR 039 and reviewed there.
-- **Integration test:** `integration_test`, run in CI on an Android emulator (ubuntu) and an iOS simulator (macOS) for every PR into develop. Not a required check yet.
+- **Integration test:** `integration_test`, run in CI on an Android emulator (ubuntu) and an iOS simulator (macOS) for every pull request (§4). Not a required check yet.
 
 ## 3. Plan
 
@@ -88,8 +88,8 @@ Approved by the owner on 2026-12-05:
 | 033 | `test/033-a11y-test-harness` | This file, the shared guideline test helper (D21), `StateMessage` overflow (C13) | Done (#34) |
 | 034 | `feature/034-screen-announcements` | A1, B4, B5, B8, E2 | In review (#35) |
 | 035 | `feature/035-bold-text` | A2 | In review (#36) |
-| 036 | `feature/036-status-announcements` | B9, B10, B11 | In review |
-| 037 | integration flow | D22 | Planned |
+| 036 | `feature/036-status-announcements` | B9, B10, B11 | In review (#37) |
+| 037 | `test/037-integration-flow` | D22 | In review |
 | 038 | large-text wrapping | C13b | Planned |
 | 039 | accessibility copy | C14, B6, E1, E3, E4 | Planned |
 | 040 | focus indicator and repo-row chevron | C20, A3, C16 | Planned |
@@ -121,6 +121,18 @@ testAccessibilityGuidelines('rate limit', (tester, themeMode) async {
 ### Semantics tests
 
 Widget tests assert semantics directly where the guidelines cannot: labels (`find.bySemanticsLabel`), headings, live regions and enabled state (`isSemantics(...)`), and that decorative widgets are excluded.
+
+### End-to-end flow (on a device)
+
+`integration_test/app_flow_test.dart` runs the real app on an Android emulator or iOS simulator with fake repositories and a fake web view (no network). It walks list → profile → repository → back to profile → back to list and checks, on each screen:
+
+- the route name screen readers announce (`namesRoute`), also after going back;
+- `androidTapTargetGuideline`, `iOSTapTargetGuideline` and `labeledTapTargetGuideline`, and that no exception was thrown;
+- that going back does not fetch the users or the profile again.
+
+Text contrast is left to the matrix: on the Android emulator `textContrastGuideline` sampled backdrop pixels instead of the text and failed on readable text.
+
+Run it with `flutter test integration_test -d <device>`. CI runs it on every pull request (`.github/workflows/integration.yml`): an Android emulator (API 35) on ubuntu and an iPhone simulator on macOS. It is not a required check yet.
 
 ### What tests cannot check
 
