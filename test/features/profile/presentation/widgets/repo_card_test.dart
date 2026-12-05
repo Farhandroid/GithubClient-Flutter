@@ -4,6 +4,7 @@ import 'package:github_client_flutter/app/theme/app_radius.dart';
 import 'package:github_client_flutter/app/theme/app_text_styles.dart';
 import 'package:github_client_flutter/app/theme/app_theme.dart';
 import 'package:github_client_flutter/core/clock.dart';
+import 'package:github_client_flutter/core/widgets/row_arrow.dart';
 import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/features/profile/presentation/widgets/repo_card.dart';
 import 'package:github_client_flutter/l10n/app_localizations.dart';
@@ -328,4 +329,23 @@ void main() {
       await expectLater(tester, meetsGuideline(textContrastGuideline));
     });
   }
+
+  testWidgets('a tappable row ends with an arrow', (tester) async {
+    await tester.pumpApp(
+      Scaffold(
+        body: RepoCard(onTap: () {}, repository: repository),
+      ),
+      overrides: overrides,
+    );
+    expect(find.byType(RowArrow), findsOneWidget);
+  });
+
+  testWidgets('a row that cannot be opened has no arrow', (tester) async {
+    await tester.pumpApp(
+      Scaffold(body: RepoCard(repository: repository)),
+      overrides: overrides,
+    );
+
+    expect(find.byType(RowArrow), findsNothing);
+  });
 }

@@ -8,6 +8,7 @@ import 'package:github_client_flutter/core/clock.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
 import 'package:github_client_flutter/core/format/compact_count.dart';
 import 'package:github_client_flutter/core/format/relative_time.dart';
+import 'package:github_client_flutter/core/widgets/row_arrow.dart';
 import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -126,6 +127,10 @@ final class RepoCard extends ConsumerWidget {
                             ),
                           ],
                         ),
+                        if (onTap != null) ...[
+                          const SizedBox(width: AppSpacing.sm),
+                          const RowArrow(),
+                        ],
                       ],
                     ),
                   ),
