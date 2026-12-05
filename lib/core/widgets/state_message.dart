@@ -16,11 +16,8 @@ final class StateMessage extends StatelessWidget {
     : _variant = _Variant.empty,
       onRetry = null;
 
-  const StateMessage.error({
-    super.key,
-    required this.message,
-    required this.onRetry,
-  }) : _variant = _Variant.error;
+  const StateMessage.error({super.key, required this.message, this.onRetry})
+    : _variant = _Variant.error;
 
   const StateMessage.rateLimit({super.key, required this.message, this.onRetry})
     : _variant = _Variant.rateLimit;
@@ -59,6 +56,7 @@ final class _Centered extends StatelessWidget {
     final scheme = theme.colorScheme;
     final isError = variant == _Variant.error;
     final isRateLimit = variant == _Variant.rateLimit;
+    final showsRetry = isRateLimit || (isError && onRetry != null);
     final icon = switch (variant) {
       _Variant.empty => Icons.book_rounded,
       _Variant.error => Icons.error_rounded,
@@ -89,7 +87,7 @@ final class _Centered extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
               ),
-              if (isError || isRateLimit) ...[
+              if (showsRetry) ...[
                 const SizedBox(height: AppSpacing.xl),
                 FilledButton(
                   onPressed: onRetry,
