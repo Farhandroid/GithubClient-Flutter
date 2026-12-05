@@ -312,27 +312,32 @@ final class _RepoDetailHeader extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: theme.colorScheme.onSurface,
+            // One heading node, so the name is always read before the owner
+            // and both name the route.
+            child: MergeSemantics(
+              child: Semantics(
+                header: true,
+                namesRoute: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                      ),
                     ),
-                  ),
+                    Text(
+                      owner,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.extension<AppTextStyles>()?.monoSmall,
+                    ),
+                  ],
                 ),
-                Text(
-                  owner,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.extension<AppTextStyles>()?.monoSmall,
-                ),
-              ],
+              ),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),

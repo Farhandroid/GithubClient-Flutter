@@ -241,7 +241,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 ### User list screen
 
 - No app bar. `Scaffold` → `PageBackdrop` (Night glow top-end) → `SafeArea(bottom: false)` → one `CustomScrollView` (key `PageStorageKey('user-list')`) that scrolls the header with the rows.
-- **Header** (`UserListHeader`): greeting in `bodySmall` / `onSurfaceVariant`, gap `xs`, then `userListTitle` ("People") in `headlineMedium` / `onSurface`, marked as a heading, max 2 lines. Top padding `xl`.
+- **Header** (`UserListHeader`): greeting in `bodySmall` / `onSurfaceVariant`, gap `xs`, then `userListTitle` ("People") in `headlineMedium` / `onSurface`, marked as a heading that names the route (`namesRoute`), max 2 lines. Top padding `xl`.
 - **Greeting** follows the injected `clockProvider`: `PartOfDay.of(now)` (`lib/core/format/part_of_day.dart`) is morning 05:00–11:59, afternoon 12:00–17:59, evening otherwise. It reads the clock again when the app returns to the foreground (`AppLifecycleListener.onResume`), not on a timer, so it can be stale only while the app stays open across 05:00, 12:00 or 18:00.
 - **Section heading** `userListAllUsers` ("All users") in `titleMedium`, marked as a heading, `xxl` above and `lg` below. Shown with rows and with the loading skeleton, not with the empty or error message.
 - Rows are `UserListTile`s with `sm` between rows (and between the two columns on expanded). Rows scroll under the home indicator; the bottom padding is `xl` plus the bottom safe-area inset, so the last row stops above it.
@@ -270,7 +270,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 ### Repository screen
 
 - No app bar. `Scaffold` → `PageBackdrop` (Night glow top-end) → `SafeArea` → header, `md` gap, the reload progress bar, then the web view filling the rest.
-- **Header** (padding `lg` / `sm` top): back `SoftIconButton` (`chevron_left_rounded`, Material `backButtonTooltip`), `md` gap, then the repository name in `titleMedium` / `onSurface` (a heading, 1 line) over the owner in `monoSmall` (1 line), then open in browser (`open_in_new_rounded`, `repoDetailOpenInBrowser`) and reload (`refresh_rounded`, `repoDetailReload`) `SoftIconButton`s, `sm` apart. Both are disabled when the repository path is invalid.
+- **Header** (padding `lg` / `sm` top): back `SoftIconButton` (`chevron_left_rounded`, Material `backButtonTooltip`), `md` gap, then the repository name in `titleMedium` / `onSurface` (1 line) over the owner in `monoSmall` (1 line), merged into one heading node that names the route, so the name is always read before the owner, then open in browser (`open_in_new_rounded`, `repoDetailOpenInBrowser`) and reload (`refresh_rounded`, `repoDetailReload`) `SoftIconButton`s, `sm` apart. Both are disabled when the repository path is invalid.
 - **Web view:** full width with square corners, flush under the header, filling the rest of the screen. Its native background is the theme `surface` (updated when the theme changes, without reloading), so it never shows white before GitHub's page draws. It is never clipped or rounded, because clipping a native web view costs extra on Android and can flicker.
 - **Back** goes back inside the web view first, then leaves the screen (system back too).
 - **Reloading after the first page:** a `LinearProgressIndicator` (theme colors) above the web view.
@@ -281,7 +281,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 
 - Centered column, padding `lg`.
 - Avatar `avatarProfile` (104) as a rounded square (radius `xl`), inside an `avatarRing` (4) ring of `surfaceContainerLow` with the card shadow. Semantics label `"Avatar of <login>"`.
-- Name `headlineMedium` / `onSurface` (login when the name is empty), 1 line, marked as a heading (the screen has no app bar); `@login` in `monoSmall`; bio `bodyLarge` / `onSurface`, max 3 lines, hidden if empty. All centered.
+- Name `headlineMedium` / `onSurface` (login when the name is empty), 1 line, marked as a heading that names the route (the screen has no app bar); `@login` in `monoSmall`; bio `bodyLarge` / `onSurface`, max 3 lines, hidden if empty. All centered.
 - Spacing: avatar → name `xl`, name → login `xs`, login → bio `lg`, then `xl` to the stats card.
 - **Stats card:** one `SurfaceCard` (radius `lg`, padding `xl` vertical, `sm` horizontal). Followers, following and repos each show the compact number in `statValue` over a caption (`profileStat…`) in `bodySmall` / `onSurfaceVariant`. Side by side with `VerticalDivider`s when the card is at least `textScaler.scale(statRowMinWidth)` wide; otherwise stacked with `Divider`s, so 200% text never clips. Each stat is one semantics node with the full plural, e.g. `"24,000 followers"`.
 
@@ -319,7 +319,7 @@ Every screen shows a shimmer skeleton while its first content loads. The skeleto
 - **Colors:** bones use `surfaceContainerHigh`; the highlight uses `surfaceContainerHighest`. Both come from the theme, so light and dark work without extra code. Never a hardcoded color.
 - **Performance:** one `AnimationController` per skeleton (not per bone), inside a `RepaintBoundary`, disposed with the widget.
 - **Reduce motion:** when `MediaQuery.disableAnimationsOf(context)` is true, the skeleton is shown without animation.
-- **Accessibility:** the skeleton is excluded from semantics; the screen announces `commonLoading` once.
+- **Accessibility:** the skeleton is excluded from semantics; the screen announces `commonLoading` once. The profile skeleton says `profileLoading` ("Loading <login>'s profile") instead and names the route, because the profile name is not known yet.
 - **Where:**
 
 | Screen | Skeleton |
@@ -420,6 +420,8 @@ Rules:
   "@stateRateLimitMessage": {"description": "Message when the GitHub API rate limit is hit.", "placeholders": {"minutes": {"type": "int"}}},
   "commonTryAgain": "Try again",
   "@commonTryAgain": {"description": "Retry button on error states."},
+  "profileLoading": "Loading {login}'s profile",
+  "@profileLoading": {"description": "Screen reader label of the profile loading skeleton. It is also the name announced when the profile opens.", "placeholders": {"login": {"type": "String"}}},
   "commonLoading": "Loading",
   "@commonLoading": {"description": "Announced once to screen readers while content loads."}
 }
@@ -450,5 +452,6 @@ Material icons, `_rounded` variants only (`Icons.star_rounded`, not `Icons.star`
 The app targets WCAG 2.2 AA. `docs/accessibility.md` holds the audit, the approved decisions, the fix plan and how accessibility is tested; a PR that changes accessibility updates it.
 
 - Every screen state passes the accessibility matrix (§11): no overflow, tap targets, labels and text contrast, in both themes, at 100%, 200% and 310% text (310% is the largest iOS size), and with Bold Text.
+- Every screen names its route (`Semantics(namesRoute: true)`) with its visible title, so TalkBack announces it when it opens and when you come back to it. Screens have no app bar, so the title heading carries it.
 - Screen readers get one node per row or card with one label, headings for screen titles and sections, full numbers instead of compact ones, and no decorative items (§8, §10).
 - Loading, error and empty messages never hide their action at large text (`StateMessage`, §8).

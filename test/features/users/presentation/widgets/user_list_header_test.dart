@@ -70,7 +70,7 @@ void main() {
 
     expect(
       tester.getSemantics(find.text(l10n.userListTitle)),
-      isSemantics(label: l10n.userListTitle, isHeader: true),
+      isSemantics(label: l10n.userListTitle, isHeader: true, namesRoute: true),
     );
   });
 

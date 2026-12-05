@@ -140,7 +140,11 @@ void main() {
       expect(find.byTooltip(l10n.repoDetailReload), findsOneWidget);
       expect(
         tester.getSemantics(find.text('Hello-World')),
-        isSemantics(label: 'Hello-World', isHeader: true),
+        isSemantics(
+          label: 'Hello-World\noctocat',
+          isHeader: true,
+          namesRoute: true,
+        ),
       );
       final owner = tester.widget<Text>(find.text('octocat'));
       expect(owner.style, theme.extension<AppTextStyles>()!.monoSmall);

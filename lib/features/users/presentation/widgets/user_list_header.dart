@@ -49,6 +49,7 @@ final class _UserListHeaderState extends ConsumerState<UserListHeader> {
         const SizedBox(height: AppSpacing.xs),
         Semantics(
           header: true,
+          namesRoute: true,
           child: Text(
             context.l10n.userListTitle,
             maxLines: 2,

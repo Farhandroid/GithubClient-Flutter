@@ -44,7 +44,7 @@ void main() {
     expect(find.text('M'), findsOneWidget);
   });
 
-  testWidgets('the name is a heading for screen readers', (tester) async {
+  testWidgets('the name is a heading that names the route', (tester) async {
     await tester.pumpApp(
       const Scaffold(body: ProfileHeader(profile: profile)),
       overrides: overrides,
@@ -52,7 +52,11 @@ void main() {
 
     expect(
       tester.getSemantics(find.text('Tom Preston-Werner')),
-      isSemantics(label: 'Tom Preston-Werner', isHeader: true),
+      isSemantics(
+        label: 'Tom Preston-Werner',
+        isHeader: true,
+        namesRoute: true,
+      ),
     );
   });
 
