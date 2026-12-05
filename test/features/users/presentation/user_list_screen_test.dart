@@ -571,6 +571,9 @@ void main() {
 
     expect(find.text('mojombo'), findsOneWidget);
     expect(find.text(l10n.userListLoadError), findsOneWidget);
+    expect(tester.takeAnnouncements(), [
+      isAccessibilityAnnouncement(l10n.userListLoadError),
+    ]);
     await tester.tap(find.text(l10n.commonTryAgain));
     await tester.pump();
     await tester.pump();
@@ -616,6 +619,10 @@ void main() {
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
       isNull,
     );
+    expect(
+      tester.takeAnnouncements().last,
+      isAccessibilityAnnouncement(l10n.stateRateLimitMessage(2)),
+    );
 
     now = now.add(const Duration(minutes: 1));
     await tester.pump(const Duration(minutes: 1));
@@ -624,10 +631,14 @@ void main() {
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
       isNull,
     );
+    expect(tester.takeAnnouncements(), isEmpty);
 
     now = now.add(const Duration(minutes: 1));
     await tester.pump(const Duration(minutes: 1));
     expect(find.text(l10n.stateRateLimitReady), findsOneWidget);
+    expect(tester.takeAnnouncements(), [
+      isAccessibilityAnnouncement(l10n.stateRateLimitReady),
+    ]);
     expect(
       tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
       isNotNull,
@@ -833,6 +844,9 @@ void main() {
     expect(avatarBones, findsOneWidget);
     expect(find.byType(Shimmer), findsOneWidget);
     expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+    expect(tester.takeAnnouncements(), [
+      isAccessibilityAnnouncement(l10n.commonLoading),
+    ]);
 
     await pumpScreen(tester, size: const Size(1280, 800));
     await tester.pump();

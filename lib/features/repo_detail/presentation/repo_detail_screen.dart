@@ -6,6 +6,7 @@ import 'package:github_client_flutter/app/theme/app_text_styles.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
 import 'package:github_client_flutter/core/widgets/page_backdrop.dart';
 import 'package:github_client_flutter/core/widgets/soft_icon_button.dart';
+import 'package:github_client_flutter/core/widgets/state_announcement.dart';
 import 'package:github_client_flutter/core/widgets/state_message.dart';
 import 'package:github_client_flutter/features/repo_detail/domain/navigation_policy.dart';
 import 'package:github_client_flutter/features/repo_detail/domain/repository_page.dart';
@@ -96,7 +97,12 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 if (_loading && _firstPageFinished && !_error)
-                  const LinearProgressIndicator(),
+                  StateAnnouncement(
+                    message: context.l10n.commonLoading,
+                    child: LinearProgressIndicator(
+                      semanticsLabel: context.l10n.commonLoading,
+                    ),
+                  ),
                 Expanded(child: _body(context)),
               ],
             ),
@@ -121,17 +127,29 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
 
     return Stack(
       children: [
-        WebViewWidget(controller: controller),
+        // Under the skeleton the page is hidden, so screen readers must not
+        // reach it either.
+        ExcludeSemantics(
+          excluding: !_firstPageFinished,
+          child: WebViewWidget(controller: controller),
+        ),
         if (_showSkeleton)
           Positioned.fill(
-            child: AnimatedOpacity(
-              opacity: _firstPageFinished ? 0 : 1,
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : _revealDuration,
-              child: ColoredBox(
-                color: Theme.of(context).colorScheme.surface,
-                child: const RepoDetailSkeleton(),
+            // Fading out after the first page: the page is ready to use.
+            child: IgnorePointer(
+              ignoring: _firstPageFinished,
+              child: ExcludeSemantics(
+                excluding: _firstPageFinished,
+                child: AnimatedOpacity(
+                  opacity: _firstPageFinished ? 0 : 1,
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : _revealDuration,
+                  child: ColoredBox(
+                    color: Theme.of(context).colorScheme.surface,
+                    child: const RepoDetailSkeleton(),
+                  ),
+                ),
               ),
             ),
           ),
