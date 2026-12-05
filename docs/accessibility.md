@@ -34,8 +34,8 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Se
 | B6 | Numbers read in full | 1.3.1 | Partial | Stats read "25,187 followers" (pass). Stars read "3254 stars", with no grouping, because the plural has no `decimalPattern`. There is no separate language dot (pass). | Minor | Add `format: decimalPattern` to `stars` in the `repoCard*` strings. | 039 |
 | B7 | Headings | 1.3.1, 2.4.6 | Pass | "People", "All users", the profile name, "Repositories" and the repository name are headings. | — | — | — |
 | B8 | Focus after navigation and after back | 2.4.3 | Partial (034) | Focus after a push depends on A1. Flutter does not return screen reader focus to the opened row after back; it likely starts at the top. Scroll position is kept. **034:** after back, the revealed screen names its route again, so TalkBack announces it. Focus returning to the opened row still needs a device check. | Minor | Fix A1, then check on a device. Returning focus to the row has no reliable Flutter API. | 034 |
-| B9 | Loading, errors and state changes announced once | 4.1.3 | Fail | Only the error message is a live region. Not announced: rate limit, empty, not found, loading more, the next-page error, and a reload (the progress bar has no semantics). Skeletons expose one "Loading" label with the bones excluded (pass). | Major | Announce each state once when it appears; label the reload progress bar. | 036 |
-| B10 | Rate-limit countdown is not spoken every tick | 2.2.2, 4.1.3 | Pass | The countdown updates once a minute and is not a live region. A live region on that text would re-announce every minute on Android, so B9 must announce once instead. | — | Keep it this way in B9. | 036 |
+| B9 | Loading, errors and state changes announced once | 4.1.3 | Fixed (036) | Only the error message is a live region. Not announced: rate limit, empty, not found, loading more, the next-page error, and a reload (the progress bar has no semantics). Skeletons expose one "Loading" label with the bones excluded (pass). Fixed: every status is wrapped in `StateAnnouncement` (announced once on iOS, a live region until the text first changes on Android); the reload progress bar is labelled `commonLoading`. | Major | Announce each state once when it appears; label the reload progress bar. | 036 |
+| B10 | Rate-limit countdown is not spoken every tick | 2.2.2, 4.1.3 | Pass | The countdown updates once a minute and is not a live region. A live region on that text would re-announce every minute on Android, so B9 must announce once instead. 036 keeps it: the rate limit is announced once, then again only when retry is ready. | — | Keep it this way in B9. | 036 |
 | B11 | Repository skeleton hides the page from screen readers | 1.3.2, 4.1.2 | Fail | While the skeleton is up, the web view is still in the semantics tree next to "Loading". The skeleton's `ColoredBox` blocks taps, including during its 200 ms fade. | Minor | Exclude the web view from semantics while the skeleton shows; stop blocking taps once the page has finished. | 036 |
 | B12 | Labels for back, open in browser, reload, retry; disabled state | 4.1.2 | Pass | "Back", "Open in browser", "Reload", "Try again". Disabled buttons have an enabled state that is off, so they are announced as disabled. | — | — | — |
 
@@ -86,9 +86,9 @@ Approved by the owner on 2026-12-05:
 | PR | Branch | Items | Status |
 | --- | --- | --- | --- |
 | 033 | `test/033-a11y-test-harness` | This file, the shared guideline test helper (D21), `StateMessage` overflow (C13) | Done (#34) |
-| 034 | `feature/034-screen-announcements` | A1, B4, B5, B8, E2 | In review |
-| 035 | `feature/035-bold-text` | A2 | In review |
-| 036 | status announcements | B9, B10, B11 | Planned |
+| 034 | `feature/034-screen-announcements` | A1, B4, B5, B8, E2 | In review (#35) |
+| 035 | `feature/035-bold-text` | A2 | In review (#36) |
+| 036 | `feature/036-status-announcements` | B9, B10, B11 | In review |
 | 037 | integration flow | D22 | Planned |
 | 038 | large-text wrapping | C13b | Planned |
 | 039 | accessibility copy | C14, B6, E1, E3, E4 | Planned |

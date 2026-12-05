@@ -16,7 +16,7 @@ void main() {
     expect(find.byType(FilledButton), findsNothing);
   });
 
-  testWidgets('error is a live region and retries', (tester) async {
+  testWidgets('error is announced and retries', (tester) async {
     var retried = false;
     await tester.pumpApp(
       StateMessage.error(
@@ -27,10 +27,9 @@ void main() {
 
     expect(find.byIcon(Icons.error_rounded), findsOneWidget);
     expect(find.text(l10n.userListLoadError), findsOneWidget);
-    expect(
-      tester.getSemantics(find.text(l10n.userListLoadError)),
-      isSemantics(isLiveRegion: true),
-    );
+    expect(tester.takeAnnouncements(), [
+      isAccessibilityAnnouncement(l10n.userListLoadError),
+    ]);
 
     await tester.tap(find.text(l10n.commonTryAgain));
     expect(retried, isTrue);
@@ -55,18 +54,72 @@ void main() {
     );
   });
 
-  testWidgets('offline banner is a live region', (tester) async {
+  testWidgets('offline banner is announced', (tester) async {
     await tester.pumpApp(
       StateMessage.offline(message: l10n.stateOfflineBanner),
     );
 
     expect(find.byIcon(Icons.cloud_off_rounded), findsOneWidget);
     expect(find.text(l10n.stateOfflineBanner), findsOneWidget);
-    expect(
-      tester.getSemantics(find.text(l10n.stateOfflineBanner)),
-      isSemantics(isLiveRegion: true),
-    );
+    expect(tester.takeAnnouncements(), [
+      isAccessibilityAnnouncement(l10n.stateOfflineBanner),
+    ]);
     expect(find.byType(FilledButton), findsNothing);
+  });
+
+  testWidgets('empty is announced', (tester) async {
+    await tester.pumpApp(StateMessage.empty(message: l10n.userListEmpty));
+
+    expect(tester.takeAnnouncements(), [
+      isAccessibilityAnnouncement(l10n.userListEmpty),
+    ]);
+  });
+
+  testWidgets('rate limit is announced once, then again when retry is ready', (
+    tester,
+  ) async {
+    await tester.pumpApp(
+      StateMessage.rateLimit(message: l10n.stateRateLimitMessage(2)),
+    );
+    expect(tester.takeAnnouncements(), [
+      isAccessibilityAnnouncement(l10n.stateRateLimitMessage(2)),
+    ]);
+
+    await tester.pumpApp(
+      StateMessage.rateLimit(message: l10n.stateRateLimitMessage(1)),
+    );
+    expect(tester.takeAnnouncements(), isEmpty);
+
+    await tester.pumpApp(
+      StateMessage.rateLimit(message: l10n.stateRateLimitReady, onRetry: () {}),
+    );
+    expect(tester.takeAnnouncements(), [
+      isAccessibilityAnnouncement(l10n.stateRateLimitReady),
+    ]);
+  });
+
+  testWidgets('messages are live regions where announcements are unsupported', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures();
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+    await tester.pumpApp(
+      Column(
+        children: [
+          Expanded(child: StateMessage.empty(message: l10n.userListEmpty)),
+          StateMessage.offline(message: l10n.stateOfflineBanner),
+        ],
+      ),
+    );
+
+    for (final message in [l10n.userListEmpty, l10n.stateOfflineBanner]) {
+      expect(
+        tester.getSemantics(find.text(message)),
+        isSemantics(isLiveRegion: true),
+      );
+    }
   });
 
   testWidgets('scrolls to try again when large text overflows a short box', (

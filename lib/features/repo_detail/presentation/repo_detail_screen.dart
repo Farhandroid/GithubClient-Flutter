@@ -6,6 +6,7 @@ import 'package:github_client_flutter/app/theme/app_text_styles.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
 import 'package:github_client_flutter/core/widgets/page_backdrop.dart';
 import 'package:github_client_flutter/core/widgets/soft_icon_button.dart';
+import 'package:github_client_flutter/core/widgets/state_announcement.dart';
 import 'package:github_client_flutter/core/widgets/state_message.dart';
 import 'package:github_client_flutter/features/repo_detail/domain/navigation_policy.dart';
 import 'package:github_client_flutter/features/repo_detail/domain/repository_page.dart';
@@ -96,7 +97,12 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 if (_loading && _firstPageFinished && !_error)
-                  const LinearProgressIndicator(),
+                  StateAnnouncement(
+                    message: context.l10n.commonLoading,
+                    child: LinearProgressIndicator(
+                      semanticsLabel: context.l10n.commonLoading,
+                    ),
+                  ),
                 Expanded(child: _body(context)),
               ],
             ),

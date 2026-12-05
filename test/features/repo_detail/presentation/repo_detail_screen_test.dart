@@ -233,6 +233,31 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 
+  testWidgets('labels and announces the progress bar of a later load', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    platform.delegate!.onPageFinished!.call(
+      'https://github.com/octocat/Hello-World',
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    tester.takeAnnouncements();
+
+    platform.delegate!.onPageStarted!.call(
+      'https://github.com/octocat/Hello-World/issues',
+    );
+    await tester.pump();
+
+    expect(
+      tester.getSemantics(find.byType(LinearProgressIndicator)),
+      isSemantics(label: l10n.commonLoading),
+    );
+    expect(tester.takeAnnouncements(), [
+      isAccessibilityAnnouncement(l10n.commonLoading),
+    ]);
+  });
+
   testWidgets('opens the repository in the browser and reloads', (
     tester,
   ) async {

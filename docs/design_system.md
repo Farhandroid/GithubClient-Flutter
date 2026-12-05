@@ -273,7 +273,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 - **Header** (padding `lg` / `sm` top): back `SoftIconButton` (`chevron_left_rounded`, Material `backButtonTooltip`), `md` gap, then the repository name in `titleMedium` / `onSurface` (1 line) over the owner in `monoSmall` (1 line), merged into one heading node that names the route, so the name is always read before the owner, then open in browser (`open_in_new_rounded`, `repoDetailOpenInBrowser`) and reload (`refresh_rounded`, `repoDetailReload`) `SoftIconButton`s, `sm` apart. Both are disabled when the repository path is invalid.
 - **Web view:** full width with square corners, flush under the header, filling the rest of the screen. Its native background is the theme `surface` (updated when the theme changes, without reloading), so it never shows white before GitHub's page draws. It is never clipped or rounded, because clipping a native web view costs extra on Android and can flicker.
 - **Back** goes back inside the web view first, then leaves the screen (system back too).
-- **Reloading after the first page:** a `LinearProgressIndicator` (theme colors) above the web view.
+- **Reloading after the first page:** a `LinearProgressIndicator` (theme colors) above the web view, labelled `commonLoading` and announced once (`StateAnnouncement`).
 - **First load:** the skeleton (§8.1) sits on an opaque `surface` box that fills the whole web view, so a blank native view never flashes white on Night and a half-drawn page never shows below the bones. It fades out over 200 ms.
 - **Errors:** `StateMessage.error` with `repoDetailLoadError` and "Try again". An invalid repository path has nothing to retry, so it shows no button.
 
@@ -307,7 +307,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 
 - Centered column, max width 320, padding `xxl`. Icon 48 → `lg` → text → `xl` → button.
 - In a fixed-height area (profile, repository) it fills the area and scrolls when large text makes it taller, so "Try again" stays reachable. Inside a scroll view (user list) it keeps its natural height.
-- Error and offline text use `Semantics(liveRegion: true)`.
+- Every message is announced once when it appears (`StateAnnouncement`, §12). A rate limit is announced again only when "Try again" becomes available, not on each countdown update.
 - Each screen maps its `AsyncValue` to this widget, so all states look the same.
 
 ### 8.1 Shimmer skeleton (loading)
@@ -453,4 +453,5 @@ The app targets WCAG 2.2 AA. `docs/accessibility.md` holds the audit, the approv
 - Every screen names its route (`Semantics(namesRoute: true)`) with its visible title, so TalkBack announces it when it opens and when you come back to it. Screens have no app bar, so the title heading carries it.
 - Screen readers get one node per row or card with one label, headings for screen titles and sections, full numbers instead of compact ones, and no decorative items (§8, §10).
 - Bold Text (iOS) and the bold font setting (Android) make every style one weight step heavier (§4). Widgets keep taking styles from the theme, so they follow it without changes.
+- **Status announcements** (`lib/core/widgets/state_announcement.dart`): a status that appears without moving focus (empty, error, rate limit, offline, loading another page, a next-page error, reloading a repository) is wrapped in `StateAnnouncement`, which tells screen readers once. iOS gets an announcement; Android, which has deprecated announcements, gets a live region until the text first changes, so a countdown is never re-read. Give it a new key to announce a new state.
 - Loading, error and empty messages never hide their action at large text (`StateMessage`, §8).
