@@ -444,3 +444,11 @@ Material icons, `_rounded` variants only (`Icons.star_rounded`, not `Icons.star`
 - **Rotation test:** changing the test view size does not call the repository again.
 - **Shimmer:** the animation runs and is disposed with the widget, it is static when animations are disabled, and tests never use pumpAndSettle while a shimmer is visible.
 - **Golden tests (optional, ask first):** they catch visual regressions, but they are fragile across platforms and Flutter versions.
+
+## 12. Accessibility
+
+The app targets WCAG 2.2 AA. `docs/accessibility.md` holds the audit, the approved decisions, the fix plan and how accessibility is tested; a PR that changes accessibility updates it.
+
+- Every screen state passes the accessibility matrix (§11): no overflow, tap targets, labels and text contrast, in both themes, at 100%, 200% and 310% text (310% is the largest iOS size), and with Bold Text.
+- Screen readers get one node per row or card with one label, headings for screen titles and sections, full numbers instead of compact ones, and no decorative items (§8, §10).
+- Loading, error and empty messages never hide their action at large text (`StateMessage`, §8).
