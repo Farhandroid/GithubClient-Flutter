@@ -127,17 +127,29 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
 
     return Stack(
       children: [
-        WebViewWidget(controller: controller),
+        // Under the skeleton the page is hidden, so screen readers must not
+        // reach it either.
+        ExcludeSemantics(
+          excluding: !_firstPageFinished,
+          child: WebViewWidget(controller: controller),
+        ),
         if (_showSkeleton)
           Positioned.fill(
-            child: AnimatedOpacity(
-              opacity: _firstPageFinished ? 0 : 1,
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : _revealDuration,
-              child: ColoredBox(
-                color: Theme.of(context).colorScheme.surface,
-                child: const RepoDetailSkeleton(),
+            // Fading out after the first page: the page is ready to use.
+            child: IgnorePointer(
+              ignoring: _firstPageFinished,
+              child: ExcludeSemantics(
+                excluding: _firstPageFinished,
+                child: AnimatedOpacity(
+                  opacity: _firstPageFinished ? 0 : 1,
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : _revealDuration,
+                  child: ColoredBox(
+                    color: Theme.of(context).colorScheme.surface,
+                    child: const RepoDetailSkeleton(),
+                  ),
+                ),
               ),
             ),
           ),

@@ -233,6 +233,44 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 
+  testWidgets(
+    'hides the page from screen readers and taps under the skeleton',
+    (tester) async {
+      final webPage = find.semantics.byLabel(
+        FakePlatformWebViewWidget.semanticsLabel,
+      );
+      bool tapReachesWebPage() {
+        final webPageBox = tester.renderObject(
+          find.descendant(
+            of: find.byType(WebViewWidget),
+            matching: find.byType(ColoredBox),
+          ),
+        );
+        final center = tester.getCenter(find.byType(WebViewWidget));
+        return tester
+            .hitTestOnBinding(center)
+            .path
+            .any((entry) => entry.target == webPageBox);
+      }
+
+      await pumpScreen(tester);
+
+      expect(find.semantics.byLabel(l10n.commonLoading), findsOneWidget);
+      expect(webPage, findsNothing);
+      expect(tapReachesWebPage(), isFalse);
+
+      platform.delegate!.onPageFinished!.call(
+        'https://github.com/octocat/Hello-World',
+      );
+      await tester.pump();
+
+      expect(find.byType(RepoDetailSkeleton), findsOneWidget);
+      expect(find.semantics.byLabel(l10n.commonLoading), findsNothing);
+      expect(webPage, findsOneWidget);
+      expect(tapReachesWebPage(), isTrue);
+    },
+  );
+
   testWidgets('labels and announces the progress bar of a later load', (
     tester,
   ) async {

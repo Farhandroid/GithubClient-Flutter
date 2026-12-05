@@ -274,7 +274,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 - **Web view:** full width with square corners, flush under the header, filling the rest of the screen. Its native background is the theme `surface` (updated when the theme changes, without reloading), so it never shows white before GitHub's page draws. It is never clipped or rounded, because clipping a native web view costs extra on Android and can flicker.
 - **Back** goes back inside the web view first, then leaves the screen (system back too).
 - **Reloading after the first page:** a `LinearProgressIndicator` (theme colors) above the web view, labelled `commonLoading` and announced once (`StateAnnouncement`).
-- **First load:** the skeleton (§8.1) sits on an opaque `surface` box that fills the whole web view, so a blank native view never flashes white on Night and a half-drawn page never shows below the bones. It fades out over 200 ms.
+- **First load:** the skeleton (§8.1) sits on an opaque `surface` box that fills the whole web view, so a blank native view never flashes white on Night and a half-drawn page never shows below the bones. It fades out over 200 ms. While it shows, the web view is excluded from semantics; once the first page has finished, the fading skeleton is excluded from semantics and lets taps through.
 - **Errors:** `StateMessage.error` with `repoDetailLoadError` and "Try again". An invalid repository path has nothing to retry, so it shows no button.
 
 ### ProfileHeader

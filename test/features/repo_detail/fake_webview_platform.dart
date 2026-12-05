@@ -129,6 +129,18 @@ final class FakePlatformNavigationDelegate extends PlatformNavigationDelegate {
 final class FakePlatformWebViewWidget extends PlatformWebViewWidget {
   new(super.params) : super.implementation();
 
+  /// What screen readers find in the page.
+  static const semanticsLabel = 'Web page';
+
+  /// Takes taps, like the native web view.
   @override
-  Widget build(BuildContext context) => const SizedBox.expand();
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: semanticsLabel,
+      child: const ColoredBox(
+        color: Color(0x00000000),
+        child: SizedBox.expand(),
+      ),
+    );
+  }
 }
