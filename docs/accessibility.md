@@ -44,7 +44,7 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Se
 | # | Item | WCAG | Status | Evidence | Severity | Fix | PR |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | C13 | Large text: no overflow | 1.4.4, 1.4.10 | **Fixed (033)** | The profile and repository error, not-found and rate-limit messages overflowed on a landscape phone at 200% (by 32–128 px), and on phones and tablets at 310% (by up to 510 px). The user list passed everywhere. | Major | `StateMessage` scrolls when its height is bounded and it does not fit. | 033 |
-| C13b | Large text: no truncated content | 1.4.4 | Fail | Logins, the profile name and repository names are cut to 1 line, the bio and descriptions to 3. At 200% on a small phone most logins are cut. The full text is only in screen reader labels. | Major | Above 1.3× text: names up to 2 lines; bio and descriptions unlimited. | 038 |
+| C13b | Large text: no truncated content | 1.4.4 | Fixed (038) | Logins, the profile name and repository names are cut to 1 line, the bio and descriptions to 3. At 200% on a small phone most logins are cut. The full text is only in screen reader labels. Fixed: above 130% text (`AppTextLines`) names take up to 2 lines and the bio and descriptions are never cut. | Major | Above 1.3× text: names up to 2 lines; bio and descriptions unlimited. | 038 |
 | C14 | Plain language | 3.3.3 | Partial | "GitHub limit reached" is jargon. "No users to show." and "{login} wasn't found." give no next step. An invalid repository path says "Try again" with no button. | Major (invalid path), minor | New strings that say what happened and what to do next; retry wherever it can work. | 039 |
 | C15 | Tap targets and gestures | 2.5.8 | Pass | Tap target guidelines pass in every variant; icon buttons are 48 dp with an 8 dp gap; every action has a visible control. | — | — | — |
 | C16 | Contrast | 1.4.3, 1.4.11 | Partial | The text contrast guideline passes everywhere, including on the backdrop. The progress bar is 5.9:1 (Day) and 13:1 (Night). The focus overlay is 1.29:1 (Day) and 1.40:1 (Night): see C20. Disabled controls are exempt. | See C20 | — | 040 |
@@ -89,8 +89,8 @@ Approved by the owner on 2026-12-05:
 | 034 | `feature/034-screen-announcements` | A1, B4, B5, B8, E2 | In review (#35) |
 | 035 | `feature/035-bold-text` | A2 | In review (#36) |
 | 036 | `feature/036-status-announcements` | B9, B10, B11 | In review (#37) |
-| 037 | `test/037-integration-flow` | D22 | In review |
-| 038 | large-text wrapping | C13b | Planned |
+| 037 | `test/037-integration-flow` | D22 | In review (#38) |
+| 038 | `feature/038-large-text-wrapping` | C13b | In review |
 | 039 | accessibility copy | C14, B6, E1, E3, E4 | Planned |
 | 040 | focus indicator and repo-row chevron | C20, A3, C16 | Planned |
 | Later, optional | reduce motion | C18 | — |

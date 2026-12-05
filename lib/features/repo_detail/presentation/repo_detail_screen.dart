@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
+import 'package:github_client_flutter/app/theme/app_text_lines.dart';
 import 'package:github_client_flutter/app/theme/app_text_styles.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
 import 'package:github_client_flutter/core/widgets/page_backdrop.dart';
@@ -312,6 +313,7 @@ final class _RepoDetailHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final textScaler = MediaQuery.textScalerOf(context);
     final l10n = context.l10n;
 
     return Padding(
@@ -341,7 +343,7 @@ final class _RepoDetailHeader extends StatelessWidget {
                   children: [
                     Text(
                       name,
-                      maxLines: 1,
+                      maxLines: AppTextLines.name(textScaler),
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: theme.colorScheme.onSurface,
@@ -349,7 +351,7 @@ final class _RepoDetailHeader extends StatelessWidget {
                     ),
                     Text(
                       owner,
-                      maxLines: 1,
+                      maxLines: AppTextLines.name(textScaler),
                       overflow: TextOverflow.ellipsis,
                       style: theme.extension<AppTextStyles>()?.monoSmall,
                     ),

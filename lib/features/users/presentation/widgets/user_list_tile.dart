@@ -1,6 +1,7 @@
 import 'package:github_client_flutter/app/theme/app_radius.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
+import 'package:github_client_flutter/app/theme/app_text_lines.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
 import 'package:github_client_flutter/core/widgets/surface_card.dart';
 import 'package:github_client_flutter/core/widgets/user_avatar.dart';
@@ -47,7 +48,7 @@ final class UserListTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   user.login,
-                  maxLines: 1,
+                  maxLines: AppTextLines.name(MediaQuery.textScalerOf(context)),
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: theme.colorScheme.onSurface,

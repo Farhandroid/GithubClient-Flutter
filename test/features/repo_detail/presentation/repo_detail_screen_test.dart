@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../helpers/accessibility_guidelines.dart';
+import '../../../helpers/rendered_text.dart';
 import '../fake_webview_platform.dart';
 
 void main() {
@@ -107,6 +108,29 @@ void main() {
     await tester.pump();
     await tester.pump();
   }
+
+  testWidgets('at 200% text the name and owner take up to 2 lines', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await pumpScreen(
+      tester,
+      owner: 'octocat-with-a-long-name',
+      name: 'Hello-World-with-a-much-longer-repository-name',
+      size: const Size(360, 640),
+    );
+
+    final name = find.text('Hello-World-with-a-much-longer-repository-name');
+    expect(renderedParagraph(tester, name).maxLines, 2);
+    expect(renderedLineCount(tester, name), 2);
+    expect(
+      renderedParagraph(tester, find.text('octocat-with-a-long-name')).maxLines,
+      2,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('shows the name and loads the GitHub page', (tester) async {
     await pumpScreen(tester);
