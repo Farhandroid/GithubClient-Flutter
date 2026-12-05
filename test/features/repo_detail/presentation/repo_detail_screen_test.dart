@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/app/theme/app_text_styles.dart';
 import 'package:github_client_flutter/app/theme/app_theme.dart';
 import 'package:github_client_flutter/core/widgets/page_backdrop.dart';
-import 'package:github_client_flutter/core/widgets/skeleton.dart';
 import 'package:github_client_flutter/core/widgets/soft_icon_button.dart';
 import 'package:github_client_flutter/features/repo_detail/presentation/external_url.dart';
 import 'package:github_client_flutter/features/repo_detail/presentation/repo_detail_screen.dart';
@@ -15,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../../helpers/accessibility_guidelines.dart';
 import '../fake_webview_platform.dart';
 
 void main() {
@@ -514,36 +514,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('fits every size in both themes at 200% text', (tester) async {
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    const sizes = [
-      Size(360, 640),
-      Size(412, 915),
-      Size(915, 412),
-      Size(1280, 800),
-    ];
-
-    for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
-      for (final size in sizes) {
-        await pumpScreen(tester, themeMode: themeMode, size: size);
-        expect(find.byType(SkeletonBox), findsWidgets);
-        expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      }
+  group('accessibility', () {
+    Future<void> finishFirstPage(WidgetTester tester) async {
+      platform.delegate!.onPageFinished!.call(
+        'https://github.com/octocat/Hello-World',
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
     }
 
-    await pumpScreen(tester, size: const Size(360, 640));
-    platform.delegate!.onPageFinished!.call(
-      'https://github.com/octocat/Hello-World',
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.pump();
-    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    testAccessibilityGuidelines('first load', (tester, themeMode) async {
+      await pumpScreen(tester, themeMode: themeMode);
+      expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+    });
+
+    testAccessibilityGuidelines('loaded', (tester, themeMode) async {
+      await pumpScreen(tester, themeMode: themeMode);
+      await finishFirstPage(tester);
+      expect(find.byType(RepoDetailSkeleton), findsNothing);
+    });
+
+    testAccessibilityGuidelines('reloading', (tester, themeMode) async {
+      await pumpScreen(tester, themeMode: themeMode);
+      await finishFirstPage(tester);
+      platform.delegate!.onPageStarted!.call(
+        'https://github.com/octocat/Hello-World',
+      );
+      await tester.pump();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    });
+
+    testAccessibilityGuidelines('error', (tester, themeMode) async {
+      await pumpScreen(tester, themeMode: themeMode);
+      platform.delegate!.onWebResourceError!.call(
+        const WebResourceError(
+          errorCode: 2,
+          description: 'page failed',
+          isForMainFrame: true,
+        ),
+      );
+      await tester.pump();
+      expect(find.text(l10n.commonTryAgain), findsOneWidget);
+    });
+
+    testAccessibilityGuidelines('invalid path', (tester, themeMode) async {
+      await pumpScreen(
+        tester,
+        owner: 'bad owner',
+        name: '..',
+        themeMode: themeMode,
+      );
+      expect(find.text(l10n.repoDetailLoadError), findsOneWidget);
+    });
   });
 }
 

@@ -23,6 +23,7 @@ import 'package:github_client_flutter/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../helpers/accessibility_guidelines.dart';
 import '../../../helpers/offline_cache_manager.dart';
 import '../../../helpers/pump_app.dart';
 
@@ -433,23 +434,6 @@ void main() {
     verify(() => repository.getUsers(since: any(named: 'since'))).called(1);
   });
 
-  testWidgets('meets tap target and contrast guidelines', (tester) async {
-    when(() => repository.getUsers(since: any(named: 'since')))
-        .thenAnswer((_) async => const UserPage(users: users, nextSince: null));
-    tester.view
-      ..physicalSize = const Size(360, 640)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    await pumpScreen(tester);
-    await tester.pump();
-
-    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(textContrastGuideline));
-  });
-
   testWidgets('loads another page when the list is shorter than the screen', (
     tester,
   ) async {
@@ -857,5 +841,102 @@ void main() {
     expect(avatarBones, findsNWidgets(2));
     expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('accessibility', () {
+    void stubPages({
+      required Future<UserPage> Function() first,
+      Future<UserPage> Function()? next,
+    }) {
+      when(() => repository.getUsers(since: any(named: 'since')))
+          .thenAnswer((invocation) {
+            final since = invocation.namedArguments[#since] as int?;
+            return since == null || next == null ? first() : next();
+          });
+    }
+
+    Future<void> pumpState(WidgetTester tester, ThemeMode themeMode) async {
+      await pumpScreen(tester, themeMode: themeMode);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    /// The next page starts loading near the end of the list, which large
+    /// text pushes off screen, so these states scroll there first.
+    Future<void> pumpNextPageState(
+      WidgetTester tester,
+      ThemeMode themeMode,
+    ) async {
+      await pumpState(tester, themeMode);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    RateLimitedFailure rateLimited() {
+      return RateLimitedFailure(DateTime.now().add(const Duration(minutes: 5)));
+    }
+
+    testAccessibilityGuidelines('loading', (tester, themeMode) async {
+      stubPages(first: () => Completer<UserPage>().future);
+      await pumpState(tester, themeMode);
+      expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+    });
+
+    testAccessibilityGuidelines('loaded', (tester, themeMode) async {
+      stubPages(
+        first: () async => const UserPage(users: users, nextSince: null),
+      );
+      await pumpState(tester, themeMode);
+      expect(find.byType(UserListTile), findsWidgets);
+    });
+
+    testAccessibilityGuidelines('loading more', (tester, themeMode) async {
+      stubPages(
+        first: () async => const UserPage(users: users, nextSince: 2),
+        next: () => Completer<UserPage>().future,
+      );
+      await pumpNextPageState(tester, themeMode);
+      expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+    });
+
+    testAccessibilityGuidelines('next page error', (tester, themeMode) async {
+      stubPages(
+        first: () async => const UserPage(users: users, nextSince: 2),
+        next: () => Future.error(const NetworkFailure()),
+      );
+      await pumpNextPageState(tester, themeMode);
+      expect(find.text(l10n.userListLoadError), findsOneWidget);
+    });
+
+    testAccessibilityGuidelines('next page rate limit', (
+      tester,
+      themeMode,
+    ) async {
+      stubPages(
+        first: () async => const UserPage(users: users, nextSince: 2),
+        next: () => Future.error(rateLimited()),
+      );
+      await pumpNextPageState(tester, themeMode);
+      expect(find.text(l10n.stateRateLimitMessage(5)), findsOneWidget);
+    });
+
+    testAccessibilityGuidelines('error', (tester, themeMode) async {
+      stubPages(first: () => Future.error(const NetworkFailure()));
+      await pumpState(tester, themeMode);
+      expect(find.text(l10n.userListLoadError), findsOneWidget);
+    });
+
+    testAccessibilityGuidelines('empty', (tester, themeMode) async {
+      stubPages(first: () async => const UserPage(users: [], nextSince: null));
+      await pumpState(tester, themeMode);
+      expect(find.text(l10n.userListEmpty), findsOneWidget);
+    });
+
+    testAccessibilityGuidelines('rate limit', (tester, themeMode) async {
+      stubPages(first: () => Future.error(rateLimited()));
+      await pumpState(tester, themeMode);
+      expect(find.text(l10n.stateRateLimitMessage(5)), findsOneWidget);
+    });
   });
 }

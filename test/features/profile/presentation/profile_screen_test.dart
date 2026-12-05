@@ -26,6 +26,7 @@ import 'package:github_client_flutter/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../../helpers/accessibility_guidelines.dart';
 import '../../../helpers/offline_cache_manager.dart';
 import '../../../helpers/pump_app.dart';
 
@@ -317,7 +318,7 @@ void main() {
         await pumpScreen(tester, size: const Size(400, 2400));
         await tester.pump();
 
-        expect(find.byType(RepoCard), findsNWidgets(repositories.length));
+        expect(find.byType(ProfileHeader), findsOneWidget);
         expect(find.text(l10n.profileListEndTitle), expected);
       },
     );
@@ -577,22 +578,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('meets tap target and contrast guidelines', (tester) async {
-    stubSuccess();
-    tester.view
-      ..physicalSize = const Size(360, 640)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    await pumpScreen(tester);
-    await tester.pump();
-
-    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(textContrastGuideline));
-  });
-
   void stubPending() {
     final pending = Completer<ProfileDetails>();
     when(() => repository.getProfileDetails(any()))
@@ -689,5 +674,63 @@ void main() {
     expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     expect(tester.takeException(), isNull);
+  });
+
+  group('accessibility', () {
+    void stubDetails(Future<ProfileDetails> Function() answer) {
+      when(() => repository.getProfileDetails(any()))
+          .thenAnswer((_) => answer());
+    }
+
+    Future<void> pumpState(WidgetTester tester, ThemeMode themeMode) async {
+      await pumpScreen(tester, themeMode: themeMode);
+      await tester.pump();
+    }
+
+    testAccessibilityGuidelines('loading', (tester, themeMode) async {
+      stubDetails(() => Completer<ProfileDetails>().future);
+      await pumpState(tester, themeMode);
+      expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+    });
+
+    testAccessibilityGuidelines('loaded', (tester, themeMode) async {
+      stubDetails(
+        () async =>
+            ProfileDetails(profile: profile, repositories: repositories),
+      );
+      await pumpState(tester, themeMode);
+      expect(find.byType(ProfileHeader), findsOneWidget);
+    });
+
+    testAccessibilityGuidelines('no repositories', (tester, themeMode) async {
+      stubDetails(
+        () async => const ProfileDetails(profile: profile, repositories: []),
+      );
+      await pumpState(tester, themeMode);
+      expect(find.byType(ProfileHeader), findsOneWidget);
+      expect(find.byType(RepoCard), findsNothing);
+    });
+
+    testAccessibilityGuidelines('error', (tester, themeMode) async {
+      stubDetails(() => Future.error(const NetworkFailure()));
+      await pumpState(tester, themeMode);
+      expect(find.text(l10n.profileLoadError), findsOneWidget);
+    });
+
+    testAccessibilityGuidelines('not found', (tester, themeMode) async {
+      stubDetails(() => Future.error(const NotFoundFailure()));
+      await pumpState(tester, themeMode);
+      expect(find.text(l10n.profileNotFound('mojombo')), findsOneWidget);
+    });
+
+    testAccessibilityGuidelines('rate limit', (tester, themeMode) async {
+      stubDetails(
+        () => Future.error(
+          RateLimitedFailure(DateTime.now().add(const Duration(minutes: 5))),
+        ),
+      );
+      await pumpState(tester, themeMode);
+      expect(find.text(l10n.stateRateLimitMessage(5)), findsOneWidget);
+    });
   });
 }

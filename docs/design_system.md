@@ -214,7 +214,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 - Use `MediaQuery.sizeOf(context)` (not `MediaQuery.of`) so widgets rebuild only on size changes.
 - **Rotation and theme changes never refetch data and never reset scroll.** State lives in Riverpod providers; lists keep a `PageStorageKey`.
 - Respect safe areas (`SafeArea`) on notched iOS devices and Android edge-to-edge.
-- Test sizes: 360×640 (small phone), 412×915 (large phone), 915×412 (phone landscape), 1280×800 (tablet landscape).
+- Test sizes: 360×640 (small phone), 640×360 (small phone landscape), 412×915 (large phone), 915×412 (phone landscape), 1280×800 (tablet landscape).
 
 ## 8. Components
 
@@ -440,6 +440,7 @@ Material icons, `_rounded` variants only (`Icons.star_rounded`, not `Icons.star`
 - **Localization test helper:** a `pumpApp` extension in `test/helpers/` wraps every widget test in a `MaterialApp` with `AppLocalizations.localizationsDelegates`, `supportedLocales` and the app theme. Tests find text through `AppLocalizations`, not hardcoded literals.
 - **ARB test:** every key in `app_en.arb` has an `@key` entry with a non-empty `description`.
 - **Widget tests for every screen and component:** pump in light and dark, in portrait and landscape, and at `TextScaler.linear(2.0)`. Assert no overflow (`tester.takeException()` is null) and run `meetsGuideline(androidTapTargetGuideline)`, `meetsGuideline(iOSTapTargetGuideline)`, `meetsGuideline(labeledTapTargetGuideline)` and `meetsGuideline(textContrastGuideline)`.
+- **Accessibility matrix for every screen state:** each loading, loaded, empty, error and rate-limit state calls `testAccessibilityGuidelines` (`test/helpers/accessibility_guidelines.dart`), which runs the overflow check and the four guidelines in both themes, the five test sizes (§7), 100%, 200% and 310% text, and Bold Text (§12).
 - **Rotation test:** changing the test view size does not call the repository again.
 - **Shimmer:** the animation runs and is disposed with the widget, it is static when animations are disabled, and tests never use pumpAndSettle while a shimmer is visible.
 - **Golden tests (optional, ask first):** they catch visual regressions, but they are fragile across platforms and Flutter versions.
