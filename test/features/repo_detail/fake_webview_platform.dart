@@ -37,6 +37,8 @@ final class FakePlatformWebViewController extends PlatformWebViewController {
   int loadFileCount = 0;
   bool canGoBackValue = false;
   Uri? loaded;
+  int loadRequestCount = 0;
+  final List<Color> backgroundColors = [];
 
   @override
   Future<void> setJavaScriptMode(JavaScriptMode javaScriptMode) async {
@@ -51,11 +53,17 @@ final class FakePlatformWebViewController extends PlatformWebViewController {
   @override
   Future<void> loadRequest(LoadRequestParams params) async {
     loaded = params.uri;
+    loadRequestCount += 1;
   }
 
   @override
   Future<void> loadFile(String absoluteFilePath) async {
     loadFileCount += 1;
+  }
+
+  @override
+  Future<void> setBackgroundColor(Color color) async {
+    backgroundColors.add(color);
   }
 
   @override
@@ -122,5 +130,5 @@ final class FakePlatformWebViewWidget extends PlatformWebViewWidget {
   new(super.params) : super.implementation();
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Widget build(BuildContext context) => const SizedBox.expand();
 }

@@ -44,8 +44,6 @@
   "@profileListEndMessage": {"description": "Line under the end-of-list title on a profile.", "placeholders": {"login": {"type": "String"}}},
   "profileNoRepositories": "{login} has no public repositories yet.",
   "@profileNoRepositories": {"description": "Empty state on the profile screen.", "placeholders": {"login": {"type": "String"}}},
-  "repoCardStars": "{count, plural, =1{1 star} other{{count} stars}}",
-  "@repoCardStars": {"description": "Star count for screen readers on a repo card.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
   "stateOfflineBanner": "You're offline. Showing saved data.",
   "@stateOfflineBanner": {"description": "Banner shown when offline with cached data."},
   "stateRateLimitMessage": "{minutes, plural, =1{GitHub limit reached. Try again in 1 minute.} other{GitHub limit reached. Try again in {minutes} minutes.}}",

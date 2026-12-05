@@ -2,7 +2,7 @@
 
 This file is the single source of truth for how the app looks. Every widget follows it. If something you need is not defined here, **stop and ask** (AGENTS.md rule 4). Don't invent a color, size or spacing value.
 
-The look is **Night + Day**: one layout, two themes. Night is blue-black with a mint accent and a soft mint glow; Day is a cool off-white with white cards, a deep teal accent and a teal wash at the top of each page. Editable mockups (Round 2, "Night + Day (chosen)", and the "Day — backdrop options" board): https://claude.ai/artifact/1qBP7govJE2D7Wf2c7pNci
+The look is **Night + Day**: one layout, two themes. Night is blue-black with a mint accent and a soft mint glow; Day is a cool off-white with white cards, a deep teal accent and a teal wash at the top of each page. Editable mockups of the user list, profile and repository screens in both themes (Round 2, "Night + Day (chosen)"): https://claude.ai/artifact/1qBP7govJE2D7Wf2c7pNci
 
 ## 1. Principles
 
@@ -31,6 +31,7 @@ lib/app/font_licenses.dart  # OFL licenses of the bundled fonts, for the license
 lib/core/widgets/
   page_backdrop.dart      # PageBackdrop (Day wash / Night glow)
   surface_card.dart       # SurfaceCard (raised surface with soft shadow)
+  soft_icon_button.dart   # SoftIconButton (48×48 soft card icon button)
 assets/fonts/             # PlusJakartaSans-Variable.ttf, JetBrainsMono-Variable.ttf + OFL texts
 lib/l10n/
   app_en.arb              # every user-facing string (source of truth)
@@ -231,6 +232,12 @@ Set these in `AppTheme` so widgets don't style themselves:
 - `Material` in `surfaceContainerLow`, clipped to `radius`, inside a `DecoratedBox` with `AppShadows.card(AppColors.cardShadow)`.
 - With `onTap` the content sits in an `InkWell` (ripple clipped to the corners); without it, nothing is tappable. Callers add `Semantics` for the whole card.
 
+### SoftIconButton
+
+- `SoftIconButton(icon, tooltip, onPressed)`: the icon button for screens without an app bar (back, open in browser, reload).
+- A 48×48 `SurfaceCard` (radius `md`) holding the icon at `icon` size in `onSurface`. `tooltip` is also its screen reader label; the node is a button with an enabled state.
+- `onPressed: null` disables it: no ink, icon in `ThemeData.disabledColor`, announced as disabled.
+
 ### User list screen
 
 - No app bar. `Scaffold` → `PageBackdrop` (Night glow top-end) → `SafeArea(bottom: false)` → one `CustomScrollView` (key `PageStorageKey('user-list')`) that scrolls the header with the rows.
@@ -253,12 +260,22 @@ Set these in `AppTheme` so widgets don't style themselves:
 ### Profile screen
 
 - No app bar. `Scaffold` → `PageBackdrop` (Night glow `topCenter`, behind the avatar; `topStart` on expanded) → `SafeArea(bottom: false)` → a back button above the content. Content scrolls under the home indicator; the last sliver adds the bottom safe-area inset.
-- **Back button**, only when the navigator can pop: a 48×48 `SurfaceCard` (radius `md`) with `Icons.chevron_left_rounded` (`icon`, `onSurface`), padding `lg` / `sm` top. Its tooltip and label are Material's `backButtonTooltip`; it calls `Navigator.maybePop`.
+- **Back button**, only when the navigator can pop: a `SoftIconButton` with `Icons.chevron_left_rounded` and Material's `backButtonTooltip`, padding `lg` / `sm` top. It calls `Navigator.maybePop`.
 - Compact and medium: one `CustomScrollView` (`PageStorageKey('profile-repos')`) with the header, then the repositories. Expanded: header in its own scroll view (1/3), repositories (2/3).
 - **Repositories heading** `profileRepositoriesHeader` in `titleMedium`, marked as a heading, `xl` above and `lg` below. No count beside it: the list hides forks, so its length can differ from the Repos stat.
 - **Repositories group:** one `DecoratedSliver` (`surfaceContainerLow`, radius `lg`, `AppShadows.card`) around a `SliverList` of `RepoCard` rows. The first row gets the top corners, the last the bottom ones, a single row all four; every row but the last shows a divider.
 - **End of list:** a 48 circle in `primaryContainer` with `Icons.check_rounded` (`onPrimaryContainer`), then `profileListEndTitle` in `titleSmall` and `profileListEndMessage` in `bodySmall` / `onSurfaceVariant`, merged into one semantics node. `xl` above, `xxl` below. Shown only when the list is known to be complete: the BFF returns at most 100 repositories, so a full page (`mayHaveMoreRepositories`) hides it.
 - No repositories: the heading, then `StateMessage.empty` at its natural height.
+
+### Repository screen
+
+- No app bar. `Scaffold` → `PageBackdrop` (Night glow top-end) → `SafeArea` → header, `md` gap, the reload progress bar, then the web view filling the rest.
+- **Header** (padding `lg` / `sm` top): back `SoftIconButton` (`chevron_left_rounded`, Material `backButtonTooltip`), `md` gap, then the repository name in `titleMedium` / `onSurface` (a heading, 1 line) over the owner in `monoSmall` (1 line), then open in browser (`open_in_new_rounded`, `repoDetailOpenInBrowser`) and reload (`refresh_rounded`, `repoDetailReload`) `SoftIconButton`s, `sm` apart. Both are disabled when the repository path is invalid.
+- **Web view:** full width with square corners, flush under the header, filling the rest of the screen. Its native background is the theme `surface` (updated when the theme changes, without reloading), so it never shows white before GitHub's page draws. It is never clipped or rounded, because clipping a native web view costs extra on Android and can flicker.
+- **Back** goes back inside the web view first, then leaves the screen (system back too).
+- **Reloading after the first page:** a `LinearProgressIndicator` (theme colors) above the web view.
+- **First load:** the skeleton (§8.1) sits on an opaque `surface` box that fills the whole web view, so a blank native view never flashes white on Night and a half-drawn page never shows below the bones. It fades out over 200 ms.
+- **Errors:** `StateMessage.error` with `repoDetailLoadError` and "Try again". An invalid repository path has nothing to retry, so it shows no button.
 
 ### ProfileHeader
 
@@ -284,7 +301,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 | --- | --- | --- | --- |
 | loading | none; shimmer skeleton shaped like the screen's content (§8.1); excluded from semantics | — | — |
 | empty | `Icons.book_rounded`, `onSurfaceVariant` | `bodyLarge` | — |
-| error | `Icons.error_rounded`, `error` | `bodyLarge` | `FilledButton` "Try again" |
+| error | `Icons.error_rounded`, `error` | `bodyLarge` | `FilledButton` "Try again"; hidden when `onRetry` is null (nothing to retry) |
 | rateLimit | `Icons.schedule_rounded`, `error` | `bodyLarge`, includes minutes left | "Try again", disabled until reset |
 | offline | `Icons.cloud_off_rounded` | `bodyMedium` banner at top: `errorContainer` / `onErrorContainer`, radius `md` | — (cached data stays visible below) |
 
@@ -296,7 +313,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 
 Every screen shows a shimmer skeleton while its first content loads. The skeleton has the same shapes and layout as the real content, so nothing jumps when the data arrives.
 
-- **Building blocks** (`lib/core/widgets/skeleton.dart`): `SkeletonBox` (radius `xs`) and `SkeletonCircle`. Every skeleton is built only from these. No screen draws its own bones.
+- **Building blocks** (`lib/core/widgets/skeleton.dart`): `SkeletonBox` (radius `xs` by default; pass `radius` for avatar bones). Every skeleton is built only from it. No screen draws its own bones.
 - **Shimmer** (`lib/core/widgets/shimmer.dart`): a highlight band sweeps left to right across the bones in a 1.5 s linear loop (`ShaderMask` + `LinearGradient`).
 - **Colors:** bones use `surfaceContainerHigh`; the highlight uses `surfaceContainerHighest`. Both come from the theme, so light and dark work without extra code. Never a hardcoded color.
 - **Performance:** one `AnimationController` per skeleton (not per bone), inside a `RepaintBoundary`, disposed with the widget.
@@ -309,7 +326,7 @@ Every screen shows a shimmer skeleton while its first content loads. The skeleto
 | User list | header stays real; 6 rows laid out like `UserListTile` (no card surface): avatar bone (`avatarList`, radius `sm`) + 1 line; 2 columns on expanded |
 | User list, loading more | 1 skeleton row at the end of the list |
 | Profile | centered avatar bone (`avatarProfile`, radius `xl`), name and @login lines, one stats-card bone, repositories heading line, 4 row-shaped blocks; expanded: header left (1/3), rows right |
-| Repo detail (first load only) | title line, description line, 3 small chips, 8 text lines of varying width |
+| Repo detail (first load only) | on an opaque `surface` box: title line, description line, 3 small chips, 8 text lines of varying width |
 
 Chosen measurements, as built:
 
@@ -396,8 +413,6 @@ Rules:
   "@profileListEndMessage": {"description": "Line under the end-of-list title on a profile.", "placeholders": {"login": {"type": "String"}}},
   "profileNoRepositories": "{login} has no public repositories yet.",
   "@profileNoRepositories": {"description": "Empty state on the profile screen.", "placeholders": {"login": {"type": "String"}}},
-  "repoCardStars": "{count, plural, =1{1 star} other{{count} stars}}",
-  "@repoCardStars": {"description": "Star count for screen readers on a repo card.", "placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
   "stateOfflineBanner": "You're offline. Showing saved data.",
   "@stateOfflineBanner": {"description": "Banner shown when offline with cached data."},
   "stateRateLimitMessage": "{minutes, plural, =1{GitHub limit reached. Try again in 1 minute.} other{GitHub limit reached. Try again in {minutes} minutes.}}",
@@ -419,7 +434,7 @@ Material icons, `_rounded` variants only (`Icons.star_rounded`, not `Icons.star`
 
 - **Theme unit tests:** every `ColorScheme` role and `AppColors` value in §3 equals its hex for both themes; `AppColors` and `AppTextStyles` `lerp` and `copyWith` work; every `AppTypography` and `AppTextStyles` style matches §4 (size, line height, weight and `wght` variation); `AppSpacing`, `AppRadius`, `AppSizes` and `AppShadows` match §5.
 - **Fonts:** `fontLicenses` yields the OFL text of each bundled font.
-- **PageBackdrop and SurfaceCard:** Day wash and Night glow colors and position, decorative (no semantics, no hits), card color, radius, shadow and tap behavior in both themes.
+- **PageBackdrop, SurfaceCard and SoftIconButton:** Day wash and Night glow colors and position, decorative (no semantics, no hits), card color, radius, shadow and tap behavior in both themes; the button's size, icon color, tooltip label, and its disabled state.
 - **Contrast test:** for both themes, assert every pair listed under §3.3 "Verified by" (≥ 4.5 for text, ≥ 3.0 for `star` and `outline`), including text on the backdrop top color.
 - **Localization test helper:** a `pumpApp` extension in `test/helpers/` wraps every widget test in a `MaterialApp` with `AppLocalizations.localizationsDelegates`, `supportedLocales` and the app theme. Tests find text through `AppLocalizations`, not hardcoded literals.
 - **ARB test:** every key in `app_en.arb` has an `@key` entry with a non-empty `description`.

@@ -14,7 +14,7 @@ void main() {
           children: [
             SkeletonBox(width: 80, height: 12),
             SkeletonBox(width: 48, height: 8),
-            SkeletonCircle(size: 40),
+            SkeletonBox(width: 40, height: 40, radius: AppRadius.sm),
           ],
         ),
       ),
@@ -88,25 +88,5 @@ void main() {
       expect(decoration.color, expected);
       expect(decoration.borderRadius, BorderRadius.circular(AppRadius.xs));
     }
-  });
-
-  testWidgets('a circle uses the theme color', (tester) async {
-    await tester.pumpApp(const SkeletonCircle(size: 40));
-
-    final context = tester.element(find.byType(SkeletonCircle));
-    final expected = Theme.of(context).colorScheme.surfaceContainerHigh;
-    final decoration =
-        tester
-                .widget<DecoratedBox>(
-                  find.descendant(
-                    of: find.byType(SkeletonCircle),
-                    matching: find.byType(DecoratedBox),
-                  ),
-                )
-                .decoration
-            as BoxDecoration;
-
-    expect(decoration.color, expected);
-    expect(decoration.shape, BoxShape.circle);
   });
 }

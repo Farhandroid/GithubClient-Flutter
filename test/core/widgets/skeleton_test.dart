@@ -42,16 +42,15 @@ void main() {
     );
   });
 
-  testWidgets('a circle is round and uses the night bone color', (
-    tester,
-  ) async {
+  testWidgets('a box uses the night bone color', (tester) async {
     await tester.pumpApp(
-      const Scaffold(body: SkeletonCircle(size: 40)),
+      const Scaffold(body: SkeletonBox(height: 40, width: 40)),
       themeMode: ThemeMode.dark,
     );
 
-    final decoration = decorationOf(tester, find.byType(SkeletonCircle));
-    expect(decoration.shape, BoxShape.circle);
-    expect(decoration.color, AppTheme.dark().colorScheme.surfaceContainerHigh);
+    expect(
+      decorationOf(tester, find.byType(SkeletonBox)).color,
+      AppTheme.dark().colorScheme.surfaceContainerHigh,
+    );
   });
 }

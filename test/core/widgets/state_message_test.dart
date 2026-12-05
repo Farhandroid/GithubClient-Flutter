@@ -36,6 +36,13 @@ void main() {
     expect(retried, isTrue);
   });
 
+  testWidgets('error without a retry shows no try again', (tester) async {
+    await tester.pumpApp(StateMessage.error(message: l10n.userListLoadError));
+
+    expect(find.text(l10n.userListLoadError), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing);
+  });
+
   testWidgets('rate limit keeps try again disabled', (tester) async {
     await tester.pumpApp(
       StateMessage.rateLimit(message: l10n.stateRateLimitMessage(12)),

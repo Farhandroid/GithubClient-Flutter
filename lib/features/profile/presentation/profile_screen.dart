@@ -12,8 +12,8 @@ import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
 import 'package:github_client_flutter/core/network/api_failure.dart';
 import 'package:github_client_flutter/core/widgets/page_backdrop.dart';
 import 'package:github_client_flutter/core/widgets/rate_limit_recovery.dart';
+import 'package:github_client_flutter/core/widgets/soft_icon_button.dart';
 import 'package:github_client_flutter/core/widgets/state_message.dart';
-import 'package:github_client_flutter/core/widgets/surface_card.dart';
 import 'package:github_client_flutter/features/profile/domain/repository.dart';
 import 'package:github_client_flutter/features/profile/domain/user_profile.dart';
 import 'package:github_client_flutter/features/profile/presentation/user_profile_notifier.dart';
@@ -70,7 +70,6 @@ final class _BackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -78,23 +77,10 @@ final class _BackButton extends StatelessWidget {
         AppSpacing.lg,
         0,
       ),
-      child: Tooltip(
-        message: MaterialLocalizations.of(context).backButtonTooltip,
-        child: Semantics(
-          button: true,
-          child: SurfaceCard(
-            radius: AppRadius.md,
-            onTap: () => Navigator.of(context).maybePop(),
-            child: SizedBox.square(
-              dimension: AppSizes.tapTarget,
-              child: Icon(
-                Icons.chevron_left_rounded,
-                color: theme.colorScheme.onSurface,
-                size: AppSizes.icon,
-              ),
-            ),
-          ),
-        ),
+      child: SoftIconButton(
+        icon: Icons.chevron_left_rounded,
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        onPressed: () => Navigator.of(context).maybePop(),
       ),
     );
   }

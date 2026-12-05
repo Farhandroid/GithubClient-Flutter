@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/app/theme/app_text_styles.dart';
 import 'package:github_client_flutter/app/theme/app_theme.dart';
+import 'package:github_client_flutter/core/widgets/page_backdrop.dart';
 import 'package:github_client_flutter/core/widgets/skeleton.dart';
+import 'package:github_client_flutter/core/widgets/soft_icon_button.dart';
 import 'package:github_client_flutter/features/repo_detail/presentation/external_url.dart';
 import 'package:github_client_flutter/features/repo_detail/presentation/repo_detail_screen.dart';
 import 'package:github_client_flutter/features/repo_detail/presentation/widgets/repo_detail_skeleton.dart';
@@ -16,6 +19,9 @@ import '../fake_webview_platform.dart';
 
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
+  final backButton = find.byTooltip(
+    const DefaultMaterialLocalizations().backButtonTooltip,
+  );
   late FakeWebViewPlatform platform;
   late List<Uri> opened;
 
@@ -118,6 +124,78 @@ void main() {
     expect(find.byType(RepoDetailSkeleton), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+  });
+
+  for (final (name, mode, theme) in [
+    ('day', ThemeMode.light, AppTheme.light()),
+    ('night', ThemeMode.dark, AppTheme.dark()),
+  ]) {
+    testWidgets('$name draws a soft header over the backdrop', (tester) async {
+      await pumpScreen(tester, themeMode: mode);
+
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.byType(PageBackdrop), findsOneWidget);
+      expect(find.byType(SoftIconButton), findsNWidgets(3));
+      expect(find.byTooltip(l10n.repoDetailOpenInBrowser), findsOneWidget);
+      expect(find.byTooltip(l10n.repoDetailReload), findsOneWidget);
+      expect(
+        tester.getSemantics(find.text('Hello-World')),
+        isSemantics(label: 'Hello-World', isHeader: true),
+      );
+      final owner = tester.widget<Text>(find.text('octocat'));
+      expect(owner.style, theme.extension<AppTextStyles>()!.monoSmall);
+      final skeletonGround = tester.widget<ColoredBox>(
+        find
+            .ancestor(
+              of: find.byType(RepoDetailSkeleton),
+              matching: find.byType(ColoredBox),
+            )
+            .first,
+      );
+      expect(skeletonGround.color, theme.colorScheme.surface);
+    });
+  }
+
+  testWidgets('the first-load skeleton covers the whole web view', (
+    tester,
+  ) async {
+    await pumpScreen(tester, size: const Size(412, 915));
+
+    final skeletonGround = find
+        .ancestor(
+          of: find.byType(RepoDetailSkeleton),
+          matching: find.byType(ColoredBox),
+        )
+        .first;
+    final webView = tester.getRect(find.byType(WebViewWidget));
+    expect(webView.width, 412);
+    expect(tester.getRect(skeletonGround), webView);
+  });
+
+  testWidgets('disables open and reload for an invalid repository path', (
+    tester,
+  ) async {
+    await pumpScreen(tester, owner: 'bad owner', name: '..');
+
+    for (final tooltip in [
+      l10n.repoDetailOpenInBrowser,
+      l10n.repoDetailReload,
+    ]) {
+      expect(
+        tester.getSemantics(
+          find.descendant(
+            of: find.byTooltip(tooltip),
+            matching: find.byType(Icon),
+          ),
+        ),
+        isSemantics(
+          tooltip: tooltip,
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+    }
   });
 
   testWidgets('hides the skeleton after the first page and shows a bar later', (
@@ -313,7 +391,7 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(backButton);
     await tester.pump();
 
     expect(platform.controller?.goBackCount, 1);
@@ -330,7 +408,7 @@ void main() {
       'https://github.com/octocat/Hello-World',
     );
     await tester.pump();
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(backButton);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -358,12 +436,66 @@ void main() {
     expect(find.byType(RepoDetailScreen), findsOneWidget);
   });
 
+  for (final (name, mode, theme) in [
+    ('day', ThemeMode.light, AppTheme.light()),
+    ('night', ThemeMode.dark, AppTheme.dark()),
+  ]) {
+    testWidgets('$name paints the web view in the surface color', (
+      tester,
+    ) async {
+      await pumpScreen(tester, themeMode: mode);
+
+      expect(platform.controller?.backgroundColors, [
+        theme.colorScheme.surface,
+      ]);
+    });
+  }
+
+  testWidgets('a theme switch repaints the web view without reloading', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    final controller = platform.controller;
+
+    await pumpScreen(tester, themeMode: ThemeMode.dark);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(platform.controller, same(controller));
+    expect(
+      controller?.backgroundColors.last,
+      AppTheme.dark().colorScheme.surface,
+    );
+    expect(controller?.reloadCount, 0);
+    expect(controller?.loadRequestCount, 1);
+  });
+
+  testWidgets('rotating keeps the page without loading it again', (
+    tester,
+  ) async {
+    await pumpScreen(tester, size: const Size(412, 915));
+    final controller = platform.controller;
+    platform.delegate!.onPageFinished!.call(
+      'https://github.com/octocat/Hello-World',
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+
+    await pumpScreen(tester, size: const Size(915, 412));
+
+    expect(platform.controller, same(controller));
+    expect(controller?.loadRequestCount, 1);
+    expect(controller?.reloadCount, 0);
+    expect(find.byType(RepoDetailSkeleton), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('does not load an invalid repository path', (tester) async {
     await pumpScreen(tester, owner: 'bad name');
 
     expect(find.text(l10n.repoDetailLoadError), findsOneWidget);
     expect(platform.controller, isNull);
     expect(find.byType(WebViewWidget), findsNothing);
+    expect(find.text(l10n.commonTryAgain), findsNothing);
   });
 
   testWidgets('the first load is still when motion is reduced', (tester) async {

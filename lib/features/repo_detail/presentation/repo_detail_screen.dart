@@ -1,7 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:github_client_flutter/app/theme/app_spacing.dart';
+import 'package:github_client_flutter/app/theme/app_text_styles.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
+import 'package:github_client_flutter/core/widgets/page_backdrop.dart';
+import 'package:github_client_flutter/core/widgets/soft_icon_button.dart';
 import 'package:github_client_flutter/core/widgets/state_message.dart';
 import 'package:github_client_flutter/features/repo_detail/domain/navigation_policy.dart';
 import 'package:github_client_flutter/features/repo_detail/domain/repository_page.dart';
@@ -36,6 +40,7 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
   var _showSkeleton = true;
   var _webCanGoBack = false;
   Timer? _hideSkeleton;
+  Color? _webBackground;
 
   @override
   void initState() {
@@ -52,6 +57,12 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncWebBackground();
+  }
+
+  @override
   void dispose() {
     _hideSkeleton?.cancel();
     super.dispose();
@@ -59,7 +70,6 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final page = _pageUri;
 
     return PopScope(
@@ -70,35 +80,26 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(
-          leading: BackButton(onPressed: () => unawaited(_goBack())),
-          title: Text(
-            widget.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          actions: [
-            IconButton(
-              tooltip: l10n.repoDetailOpenInBrowser,
-              onPressed: page == null
-                  ? null
-                  : () => unawaited(ref.read(externalUrlProvider).open(page)),
-              icon: const Icon(Icons.open_in_new_rounded),
+        body: PageBackdrop(
+          child: SafeArea(
+            child: Column(
+              children: [
+                _RepoDetailHeader(
+                  owner: widget.owner,
+                  name: widget.name,
+                  onBack: () => unawaited(_goBack()),
+                  onOpenInBrowser: page == null
+                      ? null
+                      : () =>
+                            unawaited(ref.read(externalUrlProvider).open(page)),
+                  onReload: _controller == null ? null : _reload,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                if (_loading && _firstPageFinished && !_error)
+                  const LinearProgressIndicator(),
+                Expanded(child: _body(context)),
+              ],
             ),
-            IconButton(
-              tooltip: l10n.repoDetailReload,
-              onPressed: _controller == null ? null : _reload,
-              icon: const Icon(Icons.refresh_rounded),
-            ),
-          ],
-        ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              if (_loading && _firstPageFinished && !_error)
-                const LinearProgressIndicator(),
-              Expanded(child: _body(context)),
-            ],
           ),
         ),
       ),
@@ -109,7 +110,7 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
     if (_error) {
       return StateMessage.error(
         message: context.l10n.repoDetailLoadError,
-        onRetry: _controller == null ? () {} : _reload,
+        onRetry: _controller == null ? null : _reload,
       );
     }
 
@@ -122,15 +123,32 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
       children: [
         WebViewWidget(controller: controller),
         if (_showSkeleton)
-          AnimatedOpacity(
-            opacity: _firstPageFinished ? 0 : 1,
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : _revealDuration,
-            child: const RepoDetailSkeleton(),
+          Positioned.fill(
+            child: AnimatedOpacity(
+              opacity: _firstPageFinished ? 0 : 1,
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : _revealDuration,
+              child: ColoredBox(
+                color: Theme.of(context).colorScheme.surface,
+                child: const RepoDetailSkeleton(),
+              ),
+            ),
           ),
       ],
     );
+  }
+
+  /// The native web view paints white until GitHub's page draws, which
+  /// flashes on Night during the route transition.
+  void _syncWebBackground() {
+    final controller = _controller;
+    final surface = Theme.of(context).colorScheme.surface;
+    if (controller == null || surface == _webBackground) {
+      return;
+    }
+    _webBackground = surface;
+    unawaited(controller.setBackgroundColor(surface));
   }
 
   Future<void> _openPage() async {
@@ -255,5 +273,82 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
       return;
     }
     setState(() => _webCanGoBack = canGoBack);
+  }
+}
+
+final class _RepoDetailHeader extends StatelessWidget {
+  const new({
+    required this.owner,
+    required this.name,
+    required this.onBack,
+    required this.onOpenInBrowser,
+    required this.onReload,
+  });
+
+  final String owner;
+  final String name;
+  final VoidCallback onBack;
+  final VoidCallback? onOpenInBrowser;
+  final VoidCallback? onReload;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.lg,
+        0,
+      ),
+      child: Row(
+        children: [
+          SoftIconButton(
+            icon: Icons.chevron_left_rounded,
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            onPressed: onBack,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                Text(
+                  owner,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.extension<AppTextStyles>()?.monoSmall,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          SoftIconButton(
+            icon: Icons.open_in_new_rounded,
+            tooltip: l10n.repoDetailOpenInBrowser,
+            onPressed: onOpenInBrowser,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          SoftIconButton(
+            icon: Icons.refresh_rounded,
+            tooltip: l10n.repoDetailReload,
+            onPressed: onReload,
+          ),
+        ],
+      ),
+    );
   }
 }
