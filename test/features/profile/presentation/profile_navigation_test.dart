@@ -1,6 +1,10 @@
+import 'dart:async';
+import 'dart:ui';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/app/app.dart';
+import 'package:github_client_flutter/core/widgets/soft_icon_button.dart';
 import 'package:github_client_flutter/features/profile/data/profile_repository_provider.dart';
 import 'package:github_client_flutter/features/profile/domain/profile_details.dart';
 import 'package:github_client_flutter/features/profile/domain/profile_repository.dart';
@@ -249,5 +253,98 @@ void main() {
     expect(find.text('mojombo'), findsOneWidget);
     verify(() => users.getUsers(since: any(named: 'since'))).called(1);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('each screen names its route, also after going back', (
+    tester,
+  ) async {
+    final users = _MockUsers();
+    final profiles = _MockProfiles();
+    when(() => users.getUsers(since: any(named: 'since'))).thenAnswer(
+      (_) async => const UserPage(
+        users: [
+          User(id: 1, login: 'mojombo', avatarUrl: 'https://example.com/1'),
+        ],
+        nextSince: null,
+      ),
+    );
+    final details = Completer<ProfileDetails>();
+    when(() => profiles.getProfileDetails(any()))
+        .thenAnswer((_) => details.future);
+    final loadedDetails = ProfileDetails(
+      profile: const UserProfile(
+        login: 'mojombo',
+        name: 'Tom Preston-Werner',
+        avatarUrl: 'https://example.com/1',
+        bio: null,
+        followers: 1,
+        following: 1,
+        publicRepos: 1,
+      ),
+      repositories: [
+        Repository(
+          id: 1,
+          name: 'god',
+          description: null,
+          language: 'Ruby',
+          stars: 2,
+          updatedAt: DateTime.utc(2025, 3, 2),
+          isFork: false,
+          htmlUrl: 'https://github.com/mojombo/god',
+        ),
+      ],
+    );
+
+    List<String> routeNames() {
+      return find.semantics
+          .byFlag(SemanticsFlag.namesRoute)
+          .evaluate()
+          .where((node) => !node.getSemanticsData().flagsCollection.isHidden)
+          .map((node) => node.label)
+          .toList();
+    }
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          userRepositoryProvider.overrideWithValue(users),
+          profileRepositoryProvider.overrideWithValue(profiles),
+          userAvatarCacheManagerProvider.overrideWithValue(
+            OfflineCacheManager(),
+          ),
+        ],
+        child: const App(),
+      ),
+    );
+    await tester.pump();
+    expect(routeNames(), [l10n.userListTitle]);
+
+    await tester.tap(find.text('mojombo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(routeNames(), [l10n.profileLoading('mojombo')]);
+
+    details.complete(loadedDetails);
+    await tester.pump();
+    expect(routeNames(), ['Tom Preston-Werner']);
+
+    await tester.tap(find.byType(RepoCard));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(routeNames(), ['god\nmojombo']);
+
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(RepoDetailScreen),
+            matching: find.byType(SoftIconButton),
+          )
+          .first,
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(RepoDetailScreen), findsNothing);
+    expect(routeNames(), ['Tom Preston-Werner']);
   });
 }

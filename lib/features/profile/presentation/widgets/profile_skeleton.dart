@@ -11,8 +11,12 @@ const profileSkeletonHeaderKey = Key('profile-skeleton-header');
 const profileSkeletonCardsKey = Key('profile-skeleton-cards');
 const profileSkeletonStatsKey = Key('profile-skeleton-stats');
 
+/// The profile's loading state. Its label also names the route, because
+/// the profile name that names it later is not known yet.
 final class ProfileSkeleton extends StatelessWidget {
-  const new({super.key});
+  const new({required this.login, super.key});
+
+  final String login;
 
   @override
   Widget build(BuildContext context) {
@@ -63,7 +67,8 @@ final class ProfileSkeleton extends StatelessWidget {
         : body;
 
     return Semantics(
-      label: context.l10n.commonLoading,
+      label: context.l10n.profileLoading(login),
+      namesRoute: true,
       child: ExcludeSemantics(child: Shimmer(child: framed)),
     );
   }
