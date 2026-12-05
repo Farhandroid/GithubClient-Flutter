@@ -173,6 +173,7 @@ abstract final class AppSizes {
   static const double avatarProfile = 104;
   static const double avatarRing = 4;         // surface ring around the profile avatar
   static const double rowArrow = 32;          // arrow chip at the end of a list row
+  static const double focusRing = 2;          // keyboard focus ring width
   static const double statRowMinWidth = 288;  // stats sit side by side above this × text scale
   static const double contentMaxWidth = 840;
   static const double backdropHeight = 380;   // height of the PageBackdrop band
@@ -231,13 +232,20 @@ Set these in `AppTheme` so widgets don't style themselves:
 
 - `SurfaceCard(child, onTap?, radius = AppRadius.lg, padding = EdgeInsets.zero)`.
 - `Material` in `surfaceContainerLow`, clipped to `radius`, inside a `DecoratedBox` with `AppShadows.card(AppColors.cardShadow)`.
-- With `onTap` the content sits in an `InkWell` (ripple clipped to the corners); without it, nothing is tappable. Callers add `Semantics` for the whole card.
+- With `onTap` the content sits in an `InkWell` (ripple clipped to the corners) inside a `FocusRing`; without it, nothing is tappable. Callers add `Semantics` for the whole card.
 
 ### SoftIconButton
 
 - `SoftIconButton(icon, tooltip, onPressed)`: the icon button for screens without an app bar (back, open in browser, reload).
 - A 48×48 `SurfaceCard` (radius `md`) holding the icon at `icon` size in `onSurface`. `tooltip` is also its screen reader label; the node is a button with an enabled state.
 - `onPressed: null` disables it: no ink, icon in `ThemeData.disabledColor`, announced as disabled.
+- Keyboard focus draws the `SurfaceCard` focus ring (§12).
+
+### FocusRing and RowArrow
+
+- `FocusRing(borderRadius, child)` (`lib/core/widgets/focus_ring.dart`): while keyboard focus is inside `child`, draws a `focusRing` (2) border in `primary` over it, following `borderRadius`. Only in keyboard highlight mode, like the ink focus overlay; it adds no semantics. `primary` is ≥ 4.5:1 on every surface (§3.3), above the 3:1 that focus indicators need.
+- Used by tappable `SurfaceCard`s (so `SoftIconButton` and user rows) and by `RepoCard`.
+- `RowArrow` (`lib/core/widgets/row_arrow.dart`): the trailing arrow chip of a tappable list row (user rows and repository rows). Excluded from semantics.
 
 ### User list screen
 
@@ -253,7 +261,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 - A `SurfaceCard` with radius `md`, padding `lg` horizontal and `md` vertical (row height 64 ≥ tap target).
 - Avatar `avatarList` (40) as a rounded square, radius `sm`. Loading/failed: `primaryContainer` with the login's first letter (uppercase) in `titleMedium` / `onPrimaryContainer`.
 - Login: `titleMedium`, `onSurface`, a name line limit (§4) with ellipsis. Avatar ↔ text gap `lg`.
-- Trailing, only when tappable: a `rowArrow` (32) circle in `primaryContainer` holding `Icons.arrow_forward_rounded` (`iconSmall`, `onPrimaryContainer`), gap `sm`. Excluded from semantics.
+- Trailing, only when tappable: `RowArrow`, a `rowArrow` (32) circle in `primaryContainer` holding `Icons.arrow_forward_rounded` (`iconSmall`, `onPrimaryContainer`), gap `sm`. Excluded from semantics.
 - No dividers: the cards and the `sm` gap separate rows.
 - Semantics: one button node, label `"<login>, opens profile"`. Without `onTap` it is plain text with no ink.
 - Inputs: `User` entity + `VoidCallback onTap`. Stateless.
@@ -292,7 +300,8 @@ Set these in `AppTheme` so widgets don't style themselves:
 - Padding `xl` horizontal, `lg` vertical; min height `tapTarget`.
 - Name `titleMedium` / `onSurface`, a name line limit. Description `bodyMedium` / `onSurfaceVariant`, a long-text line limit, hidden if empty (§4).
 - Meta (`Wrap`, spacing `md`): language and "Updated …" in `bodySmall` / `onSurfaceVariant`.
-- Top right: `Icons.star_rounded` (`iconSmall`, `AppColors.star`) + count in `monoLabel`.
+- Top right: `Icons.star_rounded` (`iconSmall`, `AppColors.star`) + count in `monoLabel`, then, only when tappable, `RowArrow` after a `sm` gap, so a repository row shows it opens like a user row does.
+- Keyboard focus draws a `FocusRing` following the row's `borderRadius`.
 - Whole row is one tap target. Semantics: `"<name>, <description>, <stars> stars, written in <language>. <Updated …>. Opens repository."`, with the stars grouped ("3,254") and the description's final period dropped. Parts that are missing are left out.
 - Inputs: `Repository` entity, `onTap`, `borderRadius`, `showDivider`. Formatting comes from `lib/core/` helpers.
 
@@ -481,7 +490,8 @@ Material icons, `_rounded` variants only (`Icons.star_rounded`, not `Icons.star`
 
 - **Theme unit tests:** every `ColorScheme` role and `AppColors` value in §3 equals its hex for both themes; `AppColors` and `AppTextStyles` `lerp` and `copyWith` work; every `AppTypography` and `AppTextStyles` style matches §4 (size, line height, weight and `wght` variation); `AppSpacing`, `AppRadius`, `AppSizes` and `AppShadows` match §5.
 - **Fonts:** `fontLicenses` yields the OFL text of each bundled font.
-- **PageBackdrop, SurfaceCard and SoftIconButton:** Day wash and Night glow colors and position, decorative (no semantics, no hits), card color, radius, shadow and tap behavior in both themes; the button's size, icon color, tooltip label, and its disabled state.
+- **PageBackdrop, SurfaceCard and SoftIconButton:** Day wash and Night glow colors and position, decorative (no semantics, no hits), card color, radius, shadow and tap behavior in both themes; the button's size, icon color, tooltip label, and its disabled state; the focus ring on Tab.
+- **FocusRing:** no ring without focus, a 2 dp `primary` ring on Tab in both themes, none in touch mode, and it follows highlight-mode changes.
 - **Contrast test:** for both themes, assert every pair listed under §3.3 "Verified by" (≥ 4.5 for text, ≥ 3.0 for `star` and `outline`), including text on the backdrop top color.
 - **Localization test helper:** a `pumpApp` extension in `test/helpers/` wraps every widget test in a `MaterialApp` with `AppLocalizations.localizationsDelegates`, `supportedLocales` and the app theme. Tests find text through `AppLocalizations`, not hardcoded literals.
 - **ARB test:** every key in `app_en.arb` has an `@key` entry with a non-empty `description`.
@@ -500,5 +510,6 @@ The app targets WCAG 2.2 AA. `docs/accessibility.md` holds the audit, the approv
 - Every screen names its route (`Semantics(namesRoute: true)`) with its visible title, so TalkBack announces it when it opens and when you come back to it. Screens have no app bar, so the title heading carries it.
 - Screen readers get one node per row or card with one label, headings for screen titles and sections, full numbers instead of compact ones, and no decorative items (§8, §10).
 - Bold Text (iOS) and the bold font setting (Android) make every style one weight step heavier (§4). Widgets keep taking styles from the theme, so they follow it without changes.
+- **Keyboard focus** is always visible: every tappable card and row draws a 2 dp `primary` `FocusRing` (§8), because the 12% ink focus overlay is only about 1.3:1.
 - **Status announcements** (`lib/core/widgets/state_announcement.dart`): a status that appears without moving focus (empty, error, rate limit, offline, loading another page, a next-page error, reloading a repository) is wrapped in `StateAnnouncement`, which tells screen readers once. iOS gets an announcement; Android, which has deprecated announcements, gets a live region until the text first changes, so a countdown is never re-read. Give it a new key to announce a new state.
 - Loading, error and empty messages never hide their action at large text (`StateMessage`, §8).
