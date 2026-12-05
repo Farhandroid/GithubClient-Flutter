@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/app/theme/app_colors.dart';
 import 'package:github_client_flutter/app/theme/app_radius.dart';
@@ -6,6 +7,7 @@ import 'package:github_client_flutter/app/theme/app_theme.dart';
 import 'package:github_client_flutter/core/widgets/surface_card.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/focus_ring.dart';
 import '../../helpers/pump_app.dart';
 
 void main() {
@@ -139,4 +141,18 @@ void main() {
       }
     });
   }
+
+  testWidgets('a tappable card shows the focus ring on Tab', (tester) async {
+    await tester.pumpApp(
+      Scaffold(
+        body: SurfaceCard(onTap: () {}, child: const Text('content')),
+      ),
+    );
+    expect(isFocusRingVisible(tester, find.byType(SurfaceCard)), isFalse);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+
+    expect(isFocusRingVisible(tester, find.byType(SurfaceCard)), isTrue);
+  });
 }

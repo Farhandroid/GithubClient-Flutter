@@ -10,6 +10,7 @@ void main() {
     expect(AppSizes.avatarProfile, 104);
     expect(AppSizes.avatarRing, 4);
     expect(AppSizes.rowArrow, 32);
+    expect(AppSizes.focusRing, 2);
     expect(AppSizes.statRowMinWidth, 288);
     expect(AppSizes.contentMaxWidth, 840);
     expect(AppSizes.backdropHeight, 380);

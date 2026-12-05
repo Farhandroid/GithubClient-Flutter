@@ -23,7 +23,7 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Se
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | A1 | Screen announcement on push | 2.4.2, 4.1.2 | **Fixed (034)** | No semantics node has `namesRoute`. Screens have no app bar, so VoiceOver lands on "Back, button" with no screen name and TalkBack announces nothing. **034:** the screen titles name their routes: "People", the profile name ("Loading <login>'s profile" while it loads) and the repository name with its owner. A navigation test checks the route name on each screen, on the way in and back. | Blocker | Mark each screen title as the route name: "People", the profile name, the repository name. | 034 |
 | A2 | Bold Text (iOS) / font weight (Android) | 1.4.4 | Fixed (035) | With Bold Text on, `Text` sets `fontWeight: w700`, but every style pins `fontVariations` `wght` to 400 or 600 (`app_typography.dart`, `app_text_styles.dart`). On the simulator the status bar turns bold and the app is pixel-identical. Fixed: `AppTheme.light/dark(isBoldText:)` swaps in `AppTypography.boldTextTheme` and bold `AppTextStyles` when `MediaQuery.boldTextOf` is true; 700 is registered for both fonts. | Major | When `MediaQuery.boldTextOf` is true, `wght` 400 → 600 and 600 → 700; register 700 for both fonts. | 035 |
-| A3 | Non-text contrast of tappable surfaces | 1.4.11 | Partial | Cards on the page are 1.08:1 (Day) and 1.10:1 (Night). What shows each surface is tappable: **user rows**, the arrow chip icon (7.95:1, pass); **SoftIconButton**, its icon (18.5:1, pass); **repo rows**, nothing (divider 1.24:1); **stat card**, not tappable, but looks like the cards that are. | Minor | Repo rows get a trailing chevron like user rows. | 040 |
+| A3 | Non-text contrast of tappable surfaces | 1.4.11 | Fixed (040) | Cards on the page are 1.08:1 (Day) and 1.10:1 (Night). What shows each surface is tappable: **user rows**, the arrow chip icon (7.95:1, pass); **SoftIconButton**, its icon (18.5:1, pass); **repo rows**, nothing (divider 1.24:1); **stat card**, not tappable, but looks like the cards that are. Fixed: repository rows end with the same `RowArrow` as user rows. | Minor | Repo rows get a trailing chevron like user rows. | 040 |
 
 ### B. Screen reader
 
@@ -47,11 +47,11 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Se
 | C13b | Large text: no truncated content | 1.4.4 | Fixed (038) | Logins, the profile name and repository names are cut to 1 line, the bio and descriptions to 3. At 200% on a small phone most logins are cut. The full text is only in screen reader labels. Fixed: above 130% text (`AppTextLines`) names take up to 2 lines and the bio and descriptions are never cut. | Major | Above 1.3× text: names up to 2 lines; bio and descriptions unlimited. | 038 |
 | C14 | Plain language | 3.3.3 | Fixed (039) | "GitHub limit reached" is jargon. "No users to show." and "{login} wasn't found." give no next step. An invalid repository path says "Try again" with no button. Fixed (strings need review): the rate limit, empty list, not found and load errors say what happened and what to do next; an invalid repository path has its own message (`repoDetailInvalidPath`) that says to go back. | Major (invalid path), minor | New strings that say what happened and what to do next; retry wherever it can work. | 039 |
 | C15 | Tap targets and gestures | 2.5.8 | Pass | Tap target guidelines pass in every variant; icon buttons are 48 dp with an 8 dp gap; every action has a visible control. | — | — | — |
-| C16 | Contrast | 1.4.3, 1.4.11 | Partial | The text contrast guideline passes everywhere, including on the backdrop. The progress bar is 5.9:1 (Day) and 13:1 (Night). The focus overlay is 1.29:1 (Day) and 1.40:1 (Night): see C20. Disabled controls are exempt. | See C20 | — | 040 |
+| C16 | Contrast | 1.4.3, 1.4.11 | Fixed (040) | The text contrast guideline passes everywhere, including on the backdrop. The progress bar is 5.9:1 (Day) and 13:1 (Night). The focus overlay is 1.29:1 (Day) and 1.40:1 (Night): see C20. Disabled controls are exempt. Fixed with C20: the focus indicator is now the `primary` ring. | See C20 | — | 040 |
 | C17 | Color is never the only signal | 1.4.1 | Pass | Stars have a count, the language is text, errors have text and an icon, and the disabled state is in semantics. | — | — | — |
 | C18 | Reduce motion | 2.3.3 (AAA), 2.2.2 | Partial | Shimmer and the skeleton fade respect it. Page transitions, the theme cross-fade (200 ms), the indeterminate progress bar and ink ripples still move. | Minor | No page or theme animation when animations are disabled. | Later |
 | C19 | iOS Increase Contrast and Smart Invert | — | Info | No high-contrast theme, so Increase Contrast changes nothing. Smart Invert inverts avatars, because Flutter draws one surface and cannot exclude images. | Minor | High-contrast theme. | Later |
-| C20 | Keyboard and switch access | 2.4.7, 1.4.11 | Fail | Every action is reachable and Enter/Space activate it, but the only focus indicator is a 12% overlay (about 1.3:1). | Major | A 2 dp `primary` focus ring (≥ 3:1) on `SurfaceCard`, repo rows and `SoftIconButton`. | 040 |
+| C20 | Keyboard and switch access | 2.4.7, 1.4.11 | Fixed (040) | Every action is reachable and Enter/Space activate it, but the only focus indicator is a 12% overlay (about 1.3:1). Fixed: `FocusRing` draws a 2 dp `primary` ring (≥ 4.5:1) on tappable `SurfaceCard`s, `SoftIconButton` and repository rows while keyboard focus is on them. | Major | A 2 dp `primary` focus ring (≥ 3:1) on `SurfaceCard`, repo rows and `SoftIconButton`. | 040 |
 
 ### D. Tests
 
@@ -91,8 +91,8 @@ Approved by the owner on 2026-12-05:
 | 036 | `feature/036-status-announcements` | B9, B10, B11 | In review (#37) |
 | 037 | `test/037-integration-flow` | D22 | In review (#38) |
 | 038 | `feature/038-large-text-wrapping` | C13b | In review (#39) |
-| 039 | `fix/039-a11y-copy` | C14, B6, E1, E3, E4 | In review |
-| 040 | focus indicator and repo-row chevron | C20, A3, C16 | Planned |
+| 039 | `fix/039-a11y-copy` | C14, B6, E1, E3, E4 | In review (#40) |
+| 040 | `feature/040-focus-indicator` | C20, A3, C16 | In review |
 | Later, optional | reduce motion | C18 | — |
 | Later | high-contrast theme | C19 | Not now |
 

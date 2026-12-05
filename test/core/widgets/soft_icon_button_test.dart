@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/app/theme/app_radius.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
@@ -6,6 +7,7 @@ import 'package:github_client_flutter/core/widgets/soft_icon_button.dart';
 import 'package:github_client_flutter/core/widgets/surface_card.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/focus_ring.dart';
 import '../../helpers/pump_app.dart';
 
 void main() {
@@ -81,5 +83,30 @@ void main() {
         isEnabled: false,
       ),
     );
+  });
+
+  testWidgets('shows the focus ring on Tab and activates with Enter', (
+    tester,
+  ) async {
+    var pressed = 0;
+    await tester.pumpApp(
+      Scaffold(
+        body: Center(
+          child: SoftIconButton(
+            icon: Icons.refresh_rounded,
+            tooltip: 'Reload',
+            onPressed: () => pressed++,
+          ),
+        ),
+      ),
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(isFocusRingVisible(tester, find.byType(SoftIconButton)), isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(pressed, 1);
   });
 }
