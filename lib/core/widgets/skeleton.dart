@@ -29,21 +29,3 @@ final class SkeletonBox extends StatelessWidget {
     );
   }
 }
-
-final class SkeletonCircle extends StatelessWidget {
-  const new({required this.size, super.key});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.surfaceContainerHigh;
-
-    return SizedBox.square(
-      dimension: size,
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      ),
-    );
-  }
-}
