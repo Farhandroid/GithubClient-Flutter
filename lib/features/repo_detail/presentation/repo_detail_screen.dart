@@ -123,14 +123,16 @@ class _RepoDetailScreenState extends ConsumerState<RepoDetailScreen> {
       children: [
         WebViewWidget(controller: controller),
         if (_showSkeleton)
-          AnimatedOpacity(
-            opacity: _firstPageFinished ? 0 : 1,
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : _revealDuration,
-            child: ColoredBox(
-              color: Theme.of(context).colorScheme.surface,
-              child: const RepoDetailSkeleton(),
+          Positioned.fill(
+            child: AnimatedOpacity(
+              opacity: _firstPageFinished ? 0 : 1,
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : _revealDuration,
+              child: ColoredBox(
+                color: Theme.of(context).colorScheme.surface,
+                child: const RepoDetailSkeleton(),
+              ),
             ),
           ),
       ],

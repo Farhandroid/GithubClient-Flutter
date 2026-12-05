@@ -156,6 +156,22 @@ void main() {
     });
   }
 
+  testWidgets('the first-load skeleton covers the whole web view', (
+    tester,
+  ) async {
+    await pumpScreen(tester, size: const Size(412, 915));
+
+    final skeletonGround = find
+        .ancestor(
+          of: find.byType(RepoDetailSkeleton),
+          matching: find.byType(ColoredBox),
+        )
+        .first;
+    final webView = tester.getRect(find.byType(WebViewWidget));
+    expect(webView.width, 412);
+    expect(tester.getRect(skeletonGround), webView);
+  });
+
   testWidgets('disables open and reload for an invalid repository path', (
     tester,
   ) async {

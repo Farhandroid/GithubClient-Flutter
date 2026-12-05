@@ -130,5 +130,5 @@ final class FakePlatformWebViewWidget extends PlatformWebViewWidget {
   new(super.params) : super.implementation();
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Widget build(BuildContext context) => const SizedBox.expand();
 }
