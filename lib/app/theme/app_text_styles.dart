@@ -8,8 +8,9 @@ final class AppTextStyles extends ThemeExtension<AppTextStyles> {
     required this.statValue,
   });
 
-  factory fromColorScheme(ColorScheme scheme) {
-    return AppTextStyles(
+  /// With [isBoldText] every style is one weight step heavier.
+  factory fromColorScheme(ColorScheme scheme, {bool isBoldText = false}) {
+    final styles = AppTextStyles(
       monoSmall: _mono(
         size: 13,
         lineHeight: 18,
@@ -29,6 +30,14 @@ final class AppTextStyles extends ThemeExtension<AppTextStyles> {
         color: scheme.onSurface,
         letterSpacing: -1,
       ),
+    );
+    if (!isBoldText) {
+      return styles;
+    }
+    return styles.copyWith(
+      monoSmall: AppFonts.withBoldText(styles.monoSmall),
+      monoLabel: AppFonts.withBoldText(styles.monoLabel),
+      statValue: AppFonts.withBoldText(styles.statValue),
     );
   }
 

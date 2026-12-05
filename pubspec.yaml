@@ -49,9 +49,13 @@ flutter:
           weight: 400
         - asset: assets/fonts/PlusJakartaSans-Variable.ttf
           weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Variable.ttf
+          weight: 700
     - family: JetBrains Mono
       fonts:
         - asset: assets/fonts/JetBrainsMono-Variable.ttf
           weight: 400
         - asset: assets/fonts/JetBrainsMono-Variable.ttf
           weight: 600
+        - asset: assets/fonts/JetBrainsMono-Variable.ttf
+          weight: 700

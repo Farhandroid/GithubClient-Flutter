@@ -114,7 +114,7 @@ Two bundled variable fonts (SIL Open Font License, licenses registered with `Lic
 - **Plus Jakarta Sans** (`AppFonts.sans`) for all text, set as `ThemeData.fontFamily`.
 - **JetBrains Mono** (`AppFonts.mono`, fallback Menlo / Roboto Mono) only for numbers and identifiers, through `AppTextStyles`.
 
-Weights are **400 and 600 only**. Each weight is registered in `pubspec.yaml` against the same variable file, and every style also sets `fontVariations: AppFonts.weight(weight)` so the `wght` axis is used instead of synthetic bold. Widgets never set `fontWeight` themselves.
+Weights are **400 and 600 only**, plus **700 for Bold Text**: when the system Bold Text setting is on (`MediaQuery.boldTextOf`), `AppTheme.light/dark(isBoldText: true)` uses `AppTypography.boldTextTheme` and bold `AppTextStyles`, which move every style one step heavier (400 → 600, 600 → 700, `AppFonts.withBoldText`). Each weight is registered in `pubspec.yaml` against the same variable file, and every style also sets `fontVariations: AppFonts.weight(weight)` so the `wght` axis is used instead of synthetic bold. Widgets never set `fontWeight` themselves.
 
 | Flutter style | Size / line height (px) | Weight | Letter spacing | Use |
 | --- | --- | --- | --- | --- |
@@ -452,4 +452,5 @@ The app targets WCAG 2.2 AA. `docs/accessibility.md` holds the audit, the approv
 - Every screen state passes the accessibility matrix (§11): no overflow, tap targets, labels and text contrast, in both themes, at 100%, 200% and 310% text (310% is the largest iOS size), and with Bold Text.
 - Every screen names its route (`Semantics(namesRoute: true)`) with its visible title, so TalkBack announces it when it opens and when you come back to it. Screens have no app bar, so the title heading carries it.
 - Screen readers get one node per row or card with one label, headings for screen titles and sections, full numbers instead of compact ones, and no decorative items (§8, §10).
+- Bold Text (iOS) and the bold font setting (Android) make every style one weight step heavier (§4). Widgets keep taking styles from the theme, so they follow it without changes.
 - Loading, error and empty messages never hide their action at large text (`StateMessage`, §8).
