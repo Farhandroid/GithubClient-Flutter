@@ -15,7 +15,7 @@ Audited on `develop` at `1a5b8d5` (after PR #33), on 2026-12-05:
 
 VoiceOver itself could not be driven during the audit, so items marked "device check" still need a person with VoiceOver on. Screenshots and dumps are kept outside the repository.
 
-Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Severity: blocker, major, minor.
+Status: **Fail**, **Partial**, **Pass**, **Device check**, **Needs device check** (passes in code, still to confirm on a device), or **Fixed (PR)**. Severity: blocker, major, minor.
 
 ### A. Known issues
 
@@ -67,7 +67,7 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Se
 | E1 | App name | 3.2.4 | Fixed (039) | The Android label is `github_client_flutter` (TalkBack reads the underscores) and the iOS display name is "Github Client Flutter"; inside the app it is "GitHub Client". Fixed: "GitHub Client" as the Android label and the iOS display and bundle name. | Minor | "GitHub Client" everywhere. | 039 |
 | E2 | Repository heading order | 2.4.3 | **Fixed (034)** | In the widget test the owner is read before the repository name; on the Android emulator the order is right. **034:** the name and owner are one heading node, so the order no longer depends on layout. | Minor | One heading node for the name and owner. | 034 |
 | E3 | Repository row label | 1.3.1 | Fixed (039) | The label skips the visible "Updated …" and reads doubled punctuation ("parser.,"). Fixed: the label ends with the visible update line and drops the description's final period. | Minor | Add the update time; drop a trailing period from the description. | 039 |
-| E4 | Language of the content | 3.1.1 | Pass (039) | The app is English only. A phone set to Japanese may read it with a Japanese voice. Checked in Flutter's source: the app-level `Localizations` reports the resolved app locale (`en`) with `setApplicationLocale`, and both platform bridges use it as the default language of every node, so screen readers use an English voice on a phone set to Japanese. Still worth a device check. | Minor | Check on a device; mark the content as English if needed. | 039 |
+| E4 | Language of the content | 3.1.1 | Needs device check | The app is English only. A phone set to Japanese may read it with a Japanese voice. Checked in Flutter's source: the app-level `Localizations` reports the resolved app locale (`en`) with `setApplicationLocale`, and both platform bridges use it as the default language of every node, so screen readers should use an English voice on a phone set to Japanese. This is from the source only, not seen on a device. | Minor | On an iPhone and an Android phone with the system language set to Japanese, turn on VoiceOver or TalkBack and swipe through the user list, a profile and a repository. Pass if every English label ("People", "Try again", "25,187 followers") is read by an English voice; fail if a Japanese voice reads it with Japanese pronunciation. If it fails, mark the content as English with `Semantics(localeForSubtree: Locale('en'))` around the app. | 039, 041 |
 
 ## 2. Decisions
 
