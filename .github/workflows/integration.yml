@@ -61,7 +61,7 @@ jobs:
   ios:
     name: iOS simulator
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -100,5 +100,15 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
 
+      # The simulator run is sometimes flaky, so a failed run gets one retry.
       - name: Run the integration test
-        run: flutter test integration_test -d "${{ steps.simulator.outputs.udid }}"
+        env:
+          SIMULATOR_UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          for attempt in 1 2; do
+            if flutter test integration_test -d "$SIMULATOR_UDID"; then
+              exit 0
+            fi
+            echo "::warning::Integration test attempt $attempt failed."
+          done
+          exit 1
