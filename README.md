@@ -125,7 +125,7 @@ Fresh local runs on this branch:
 
 CI (`.github/workflows/ci.yml`) runs on every pull request and on every push to `develop`. The Flutter job generates localizations and code, then runs `dart format --set-exit-if-changed`, `flutter analyze`, and `flutter test --coverage`, and writes the coverage summary. The BFF job runs `npm run lint`, `npm run typecheck`, and `npm test`. The workflow permission is `contents: read`. It has no AWS credentials.
 
-The integration workflow (`.github/workflows/integration.yml`) runs `flutter test integration_test` on every pull request on an Android emulator (ubuntu) and an iPhone simulator (macOS). Its permission is `contents: read`, and it is not a required check. The iOS job times out after 25 minutes and runs the test a second time if the first run fails.
+The integration workflow (`.github/workflows/integration.yml`) runs `flutter test integration_test` on every pull request on an Android emulator (ubuntu) and an iPhone simulator (macOS). Its permission is `contents: read`, and it is not a required check. The iOS job stops each test attempt after 12 minutes, runs the test a second time if the first attempt fails or is stopped, and times out after 35 minutes.
 
 The layout, color, type, and accessibility rules are in [docs/design_system.md](docs/design_system.md).
 
