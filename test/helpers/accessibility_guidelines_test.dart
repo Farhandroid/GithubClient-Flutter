@@ -123,4 +123,34 @@ void main() {
       throwsA(isA<TestFailure>()),
     );
   });
+
+  group('names the route once', () {
+    Widget screen(List<Widget> routeNames) {
+      return MaterialApp(home: Column(children: routeNames));
+    }
+
+    Widget routeName(String label) {
+      return Semantics(label: label, namesRoute: true, child: Text(label));
+    }
+
+    testWidgets('passes one route name', (tester) async {
+      await tester.pumpWidget(screen([routeName('People')]));
+
+      expectNamesRouteOnce(tester);
+    });
+
+    testWidgets('fails no route name', (tester) async {
+      await tester.pumpWidget(screen([const Text('People')]));
+
+      expect(() => expectNamesRouteOnce(tester), throwsA(isA<TestFailure>()));
+    });
+
+    testWidgets('fails two route names', (tester) async {
+      await tester.pumpWidget(
+        screen([routeName('People'), routeName('Profile')]),
+      );
+
+      expect(() => expectNamesRouteOnce(tester), throwsA(isA<TestFailure>()));
+    });
+  });
 }

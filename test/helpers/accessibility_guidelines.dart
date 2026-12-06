@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsFlag;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,7 +79,18 @@ Future<void> expectMeetsAccessibilityGuidelines(WidgetTester tester) async {
   await expectLater(tester, meetsGuideline(textContrastGuideline));
 }
 
-/// Adds one test per [accessibilityVariants] entry for a screen state.
+/// Fails unless exactly one semantics node names the route, so screen
+/// readers announce one screen name when it opens.
+void expectNamesRouteOnce(WidgetTester tester) {
+  expect(
+    find.semantics.byFlag(SemanticsFlag.namesRoute),
+    findsOne,
+    reason: 'Every screen state names its route exactly once.',
+  );
+}
+
+/// Adds one test per [accessibilityVariants] entry for a screen state, and
+/// one test per window size that the state names its route exactly once.
 ///
 /// [pumpState] pumps the state in the given theme; the variant has already
 /// set the window size and text settings.
@@ -91,6 +104,22 @@ void testAccessibilityGuidelines(
         variant.apply(tester);
         await pumpState(tester, variant.themeMode);
         await expectMeetsAccessibilityGuidelines(tester);
+      });
+    }
+  });
+
+  group('$state names the route once', () {
+    for (final window in accessibilityWindowSizes.entries) {
+      testWidgets(window.key, (tester) async {
+        AccessibilityVariant(
+          themeMode: ThemeMode.light,
+          windowName: window.key,
+          windowSize: window.value,
+          textScale: 1,
+          isBoldText: false,
+        ).apply(tester);
+        await pumpState(tester, ThemeMode.light);
+        expectNamesRouteOnce(tester);
       });
     }
   });
