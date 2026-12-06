@@ -21,19 +21,12 @@ A Flutter port of my native Android [GithubClient](https://github.com/Farhandroi
 
 Arrows inside the app show which layer may depend on which: presentation depends on domain, and data depends on domain. The app calls the BFF from the data layer. The Lambda reads the GitHub token from SSM Parameter Store.
 
-```mermaid
-flowchart LR
-  subgraph app["Flutter app"]
-    presentation --> domain
-    data --> domain
-  end
-  gateway["API Gateway HTTP API"]
-  lambda["Lambda TypeScript"]
-  ssm["SSM Parameter Store"]
-  github["GitHub REST API"]
-  app --> gateway --> lambda --> github
-  ssm --> lambda
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
+  <img alt="Architecture: the Flutter app's data layer calls the BFF over HTTPS, where a throttled API Gateway HTTP API invokes a TypeScript Lambda that reads the GitHub token from SSM Parameter Store, logs to CloudWatch and calls the GitHub REST API with an ETag cache." src="docs/images/architecture-light.png">
+</picture>
+
+The diagram's source is [docs/architecture.mmd](docs/architecture.mmd).
 
 ```text
 lib/
