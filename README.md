@@ -139,7 +139,7 @@ The layout, color, type, and accessibility rules are in [docs/design_system.md](
 - The Lambda role is only `ssm:GetParameter` on one parameter.
 - Deploys use the AWS CLI profile `github-client`, which is an IAM Identity Center SSO session (short-lived credentials). This repo and GitHub Actions do not contain AWS access keys.
 - `.gitignore` ignores `.env*`, `env/*.json`, `key.properties`, `*.jks`, `*.keystore`, `*.p12`, and `*.mobileprovision`.
-- Third-party actions are pinned to commit SHAs, with the version as a comment.
+- Third-party actions are pinned to commit SHAs, with the version as a comment. Dependabot (`.github/dependabot.yml`) opens a pull request each week when an action has a new release.
 
 ## How it was built
 
