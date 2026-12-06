@@ -72,8 +72,8 @@ At the largest iOS text size, rows stack so text gets the full width and no word
 ### Tablet
 
 <p>
-  <img alt="Android tablet in landscape, light theme: the user list in two columns" src="docs/screenshots/android-list-tablet-light.png" width="420">
-  <img alt="Android tablet in landscape, dark theme: the user list in two columns" src="docs/screenshots/android-list-tablet-dark.png" width="420">
+  <img alt="Android tablet in landscape, light theme: the user list in two columns" src="docs/screenshots/android-list-tablet-light.png" width="400">
+  <img alt="Android tablet in landscape, dark theme: the user list in two columns" src="docs/screenshots/android-list-tablet-dark.png" width="400">
 </p>
 
 ## Architecture
@@ -186,9 +186,9 @@ BFF dependencies from `bff/package.json`:
 
 ## Quality
 
-From a full local run on this branch:
+From a full local run:
 
-- **Flutter:** 312 unit and widget tests, plus an accessibility matrix of 1,064 cases over every screen state and an on-device integration test on Android and iOS. Line coverage is 99.7% (1507 / 1512); `bash tool/coverage_summary.sh` excludes generated files.
+- **Flutter:** 312 unit and widget tests, plus an accessibility matrix of 1,064 cases over every screen state and an on-device integration test on Android and iOS. Line coverage is 99.7% (1508 / 1512); `bash tool/coverage_summary.sh` excludes generated files.
 - **BFF:** 55 tests, 100% line coverage (667 / 667) and 100% branch coverage (244 / 244). `bff/src/dependencies.ts` is excluded because it is types only.
 - **Lint:** `analysis_options.yaml` includes `package:very_good_analysis/analysis_options.yaml`.
 
