@@ -21,7 +21,7 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, **Needs device check*
 
 | # | Item | WCAG | Status | Evidence | Severity | Fix | PR |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| A1 | Screen announcement on push | 2.4.2, 4.1.2 | **Fixed (034, 041)** | No semantics node has `namesRoute`. Screens have no app bar, so VoiceOver lands on "Back, button" with no screen name and TalkBack announces nothing. **034:** the screen titles name their routes: "People", the profile name ("Loading <login>'s profile" while it loads) and the repository name with its owner. A navigation test checks the route name on each screen, on the way in and back. **041:** the profile's error, not-found and rate-limit states had no route name; they now name it "<login>'s profile" (`profileScreenName`) without changing what is shown. Every state of every screen is tested to have exactly one route name (§4). | Blocker | Mark each screen title as the route name: "People", the profile name, the repository name. | 034, 041 |
+| A1 | Screen announcement on push | 2.4.2, 4.1.2 | **Fixed (034, 041, 043)** | No semantics node has `namesRoute`. Screens have no app bar, so VoiceOver lands on "Back, button" with no screen name and TalkBack announces nothing. **034:** the screen titles name their routes: "People", the profile name ("Loading <login>'s profile" while it loads) and the repository name with its owner. A navigation test checks the route name on each screen, on the way in and back. **041:** the profile's error, not-found and rate-limit states had no route name; they now name it "<login>'s profile" (`profileScreenName`) without changing what is shown. **043:** the profile names its route "<login>'s profile" in every state, loading and loaded included, so the name does not change when the profile arrives; the profile name stays a heading, and the skeleton still says "Loading <login>'s profile". Every state of every screen is tested to have exactly one route name (§4). | Blocker | Mark each screen title as the route name: "People", the profile name, the repository name. | 034, 041, 043 |
 | A2 | Bold Text (iOS) / font weight (Android) | 1.4.4 | Fixed (035) | With Bold Text on, `Text` sets `fontWeight: w700`, but every style pins `fontVariations` `wght` to 400 or 600 (`app_typography.dart`, `app_text_styles.dart`). On the simulator the status bar turns bold and the app is pixel-identical. Fixed: `AppTheme.light/dark(isBoldText:)` swaps in `AppTypography.boldTextTheme` and bold `AppTextStyles` when `MediaQuery.boldTextOf` is true; 700 is registered for both fonts. | Major | When `MediaQuery.boldTextOf` is true, `wght` 400 → 600 and 600 → 700; register 700 for both fonts. | 035 |
 | A3 | Non-text contrast of tappable surfaces | 1.4.11 | Fixed (040) | Cards on the page are 1.08:1 (Day) and 1.10:1 (Night). What shows each surface is tappable: **user rows**, the arrow chip icon (7.95:1, pass); **SoftIconButton**, its icon (18.5:1, pass); **repo rows**, nothing (divider 1.24:1); **stat card**, not tappable, but looks like the cards that are. Fixed: repository rows end with the same `RowArrow` as user rows. | Minor | Repo rows get a trailing chevron like user rows. | 040 |
 
@@ -80,7 +80,7 @@ Approved by the owner on 2026-12-05:
 - **App name:** "GitHub Client" everywhere (Android label, iOS display name).
 - **Copy:** new strings are drafted in PR 039 and reviewed there.
 - **Integration test:** `integration_test`, run in CI on an Android emulator (ubuntu) and an iOS simulator (macOS) for every pull request (§4). Not a required check yet.
-- **Route names** (2026-12-06): a profile that fails to load names its route "<login>'s profile" (`profileScreenName`).
+- **Route names** (2026-12-06): the profile names its route "<login>'s profile" (`profileScreenName`) in every state, so the name does not change when the profile loads.
 
 ## 3. Plan
 
@@ -94,7 +94,8 @@ Approved by the owner on 2026-12-05:
 | 038 | `feature/038-large-text-wrapping` | C13b | In review (#39) |
 | 039 | `fix/039-a11y-copy` | C14, B6, E1, E3, E4 | In review (#40) |
 | 040 | `feature/040-focus-indicator` | C20, A3, C16 | In review (#41) |
-| 041 | `fix/041-a11y-review-fixes` | A1, E4, D22 | In review |
+| 041 | `fix/041-a11y-review-fixes` | A1, E4, D22 | In review (#42) |
+| 043 | `fix/043-a11y-device-fixes` | A1 | In review |
 | Later, optional | reduce motion | C18 | — |
 | Later | high-contrast theme | C19 | Not now |
 

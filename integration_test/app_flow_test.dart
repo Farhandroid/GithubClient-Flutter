@@ -97,7 +97,7 @@ void main() {
 
     expect(find.byType(ProfileScreen), findsOneWidget);
     expect(find.byType(RepoCard), findsOneWidget);
-    expect(routeNames(), ['Tom Preston-Werner']);
+    expect(routeNames(), [l10n.profileScreenName('mojombo')]);
     await expectMeetsDeviceGuidelines(tester);
 
     await tester.tap(find.byType(RepoCard));
@@ -117,7 +117,7 @@ void main() {
 
     await goBack(RepoDetailScreen);
     expect(find.byType(RepoDetailScreen), findsNothing);
-    expect(routeNames(), ['Tom Preston-Werner']);
+    expect(routeNames(), [l10n.profileScreenName('mojombo')]);
 
     await goBack(ProfileScreen);
     expect(find.byType(ProfileScreen), findsNothing);

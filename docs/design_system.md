@@ -329,7 +329,7 @@ Every screen shows a shimmer skeleton while its first content loads. The skeleto
 - **Colors:** bones use `surfaceContainerHigh`; the highlight uses `surfaceContainerHighest`. Both come from the theme, so light and dark work without extra code. Never a hardcoded color.
 - **Performance:** one `AnimationController` per skeleton (not per bone), inside a `RepaintBoundary`, disposed with the widget.
 - **Reduce motion:** when `MediaQuery.disableAnimationsOf(context)` is true, the skeleton is shown without animation.
-- **Accessibility:** the skeleton is excluded from semantics; the screen announces `commonLoading` once. The profile skeleton says `profileLoading` ("Loading <login>'s profile") instead and names the route, because the profile name is not known yet.
+- **Accessibility:** the skeleton is excluded from semantics; the screen announces `commonLoading` once. The profile skeleton says `profileLoading` ("Loading <login>'s profile") instead. It does not name the route; the profile screen does that in every state (§12).
 - **Where:**
 
 | Screen | Skeleton |
@@ -440,9 +440,9 @@ Rules:
   "commonTryAgain": "Try again",
   "@commonTryAgain": {"description": "Retry button on error states."},
   "profileLoading": "Loading {login}'s profile",
-  "@profileLoading": {"description": "Screen reader label of the profile loading skeleton. It is also the name announced when the profile opens.", "placeholders": {"login": {"type": "String"}}},
+  "@profileLoading": {"description": "Screen reader label of the profile loading skeleton.", "placeholders": {"login": {"type": "String"}}},
   "profileScreenName": "{login}'s profile",
-  "@profileScreenName": {"description": "Name screen readers announce for the profile screen when it shows an error, not found or rate limit, so the screen is named before the profile loads.", "placeholders": {"login": {"type": "String"}}},
+  "@profileScreenName": {"description": "Name screen readers announce for the profile screen in every state: loading, loaded, error, not found and rate limit.", "placeholders": {"login": {"type": "String"}}},
   "commonLoading": "Loading",
   "@commonLoading": {"description": "Announced once to screen readers while content loads."},
   "repoCardUpdatedJustNow": "Updated just now",
@@ -509,7 +509,7 @@ Material icons, `_rounded` variants only (`Icons.star_rounded`, not `Icons.star`
 The app targets WCAG 2.2 AA. `docs/accessibility.md` holds the audit, the approved decisions, the fix plan and how accessibility is tested; a PR that changes accessibility updates it.
 
 - Every screen state passes the accessibility matrix (§11): no overflow, tap targets, labels and text contrast, in both themes, at 100%, 200% and 310% text (310% is the largest iOS size), and with Bold Text.
-- Every screen names its route (`Semantics(namesRoute: true)`) with its visible title, so TalkBack announces it when it opens and when you come back to it. Screens have no app bar, so the title heading carries it. While the profile name is unknown, the profile names its route without changing what is shown: `profileLoading` while it loads, `profileScreenName` ("<login>'s profile") on an error, not-found or rate-limit state. Every screen state has exactly one route name.
+- Every screen names its route (`Semantics(namesRoute: true)`) with its visible title, so TalkBack announces it when it opens and when you come back to it. Screens have no app bar, so the title heading carries it on the list and repository screens. The profile names its route `profileScreenName` ("<login>'s profile") in every state (loading, loaded, error, not found, rate limit), without changing what is shown, so the name stays the same when the profile arrives. The profile name stays a heading but does not name the route. Every screen state has exactly one route name.
 - Screen readers get one node per row or card with one label, headings for screen titles and sections, full numbers instead of compact ones, and no decorative items (§8, §10).
 - Bold Text (iOS) and the bold font setting (Android) make every style one weight step heavier (§4). Widgets keep taking styles from the theme, so they follow it without changes.
 - **Keyboard focus** is always visible: every tappable card and row draws a 2 dp `primary` `FocusRing` (§8), because the 12% ink focus overlay is only about 1.3:1.

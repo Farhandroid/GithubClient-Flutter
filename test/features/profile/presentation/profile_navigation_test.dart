@@ -319,11 +319,11 @@ void main() {
     await tester.tap(find.text('mojombo'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(routeNames(), [l10n.profileLoading('mojombo')]);
+    expect(routeNames(), [l10n.profileScreenName('mojombo')]);
 
     details.complete(loadedDetails);
     await tester.pump();
-    expect(routeNames(), ['Tom Preston-Werner']);
+    expect(routeNames(), [l10n.profileScreenName('mojombo')]);
 
     await tester.tap(find.byType(RepoCard));
     await tester.pump();
@@ -342,6 +342,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(RepoDetailScreen), findsNothing);
-    expect(routeNames(), ['Tom Preston-Werner']);
+    expect(routeNames(), [l10n.profileScreenName('mojombo')]);
   });
 }
