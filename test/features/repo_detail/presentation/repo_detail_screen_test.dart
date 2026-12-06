@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/app/app_semantics_locale.dart';
 import 'package:github_client_flutter/app/theme/app_text_styles.dart';
 import 'package:github_client_flutter/app/theme/app_theme.dart';
 import 'package:github_client_flutter/core/widgets/page_backdrop.dart';
@@ -53,6 +54,7 @@ void main() {
           externalUrlProvider.overrideWithValue(_RecordingUrl(opened)),
         ],
         child: MaterialApp(
+          builder: (context, child) => AppSemanticsLocale(child: child!),
           darkTheme: AppTheme.dark(isBoldText: isBoldText),
           home: Builder(
             builder: (context) {

@@ -89,8 +89,25 @@ void expectNamesRouteOnce(WidgetTester tester) {
   );
 }
 
-/// Adds one test per [accessibilityVariants] entry for a screen state, and
-/// one test per window size that the state names its route exactly once.
+/// Fails unless every labelled semantics node is marked English, so screen
+/// readers use an English voice on a phone set to another language.
+void expectLabelsMarkedEnglish(WidgetTester tester) {
+  final labelledNodes = find.semantics
+      .byPredicate((node) => node.label.isNotEmpty)
+      .evaluate();
+  expect(labelledNodes, isNotEmpty, reason: 'The screen has no labels.');
+  for (final node in labelledNodes) {
+    expect(
+      node.getSemanticsData().locale,
+      const Locale('en'),
+      reason: '"${node.label}" is not marked English.',
+    );
+  }
+}
+
+/// Adds one test per [accessibilityVariants] entry for a screen state, one
+/// test per window size that the state names its route exactly once, and
+/// one test that its labels are marked English.
 ///
 /// [pumpState] pumps the state in the given theme; the variant has already
 /// set the window size and text settings.
@@ -122,5 +139,10 @@ void testAccessibilityGuidelines(
         expectNamesRouteOnce(tester);
       });
     }
+  });
+
+  testWidgets('$state marks its labels as English', (tester) async {
+    await pumpState(tester, ThemeMode.light);
+    expectLabelsMarkedEnglish(tester);
   });
 }

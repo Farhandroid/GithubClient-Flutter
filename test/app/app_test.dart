@@ -5,6 +5,7 @@ import 'package:github_client_flutter/features/users/presentation/user_list_scre
 import 'package:github_client_flutter/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/accessibility_guidelines.dart';
 import '../helpers/pending_user_repository.dart';
 import '../helpers/pump_app.dart';
 
@@ -74,6 +75,17 @@ void main() {
       expect(find.byType(UserListScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('marks its labels as English on a phone set to Japanese', (
+    tester,
+  ) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('ja', 'JP')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+
+    await tester.pumpWidget(_app());
+
+    expectLabelsMarkedEnglish(tester);
   });
 
   testWidgets('does not overflow at 200% text scale', (tester) async {

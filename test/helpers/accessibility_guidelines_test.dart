@@ -153,4 +153,39 @@ void main() {
       expect(() => expectNamesRouteOnce(tester), throwsA(isA<TestFailure>()));
     });
   });
+
+  group('labels marked English', () {
+    Widget screen(Locale? locale) {
+      return MaterialApp(
+        home: Semantics(
+          localeForSubtree: locale,
+          child: const Column(children: [Text('People'), Text('mojombo')]),
+        ),
+      );
+    }
+
+    testWidgets('passes labels marked English', (tester) async {
+      await tester.pumpWidget(screen(const Locale('en')));
+
+      expectLabelsMarkedEnglish(tester);
+    });
+
+    testWidgets('fails labels with no locale', (tester) async {
+      await tester.pumpWidget(screen(null));
+
+      expect(
+        () => expectLabelsMarkedEnglish(tester),
+        throwsA(isA<TestFailure>()),
+      );
+    });
+
+    testWidgets('fails labels marked Japanese', (tester) async {
+      await tester.pumpWidget(screen(const Locale('ja')));
+
+      expect(
+        () => expectLabelsMarkedEnglish(tester),
+        throwsA(isA<TestFailure>()),
+      );
+    });
+  });
 }

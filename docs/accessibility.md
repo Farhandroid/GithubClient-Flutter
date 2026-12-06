@@ -67,7 +67,7 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, **Needs device check*
 | E1 | App name | 3.2.4 | Fixed (039) | The Android label is `github_client_flutter` (TalkBack reads the underscores) and the iOS display name is "Github Client Flutter"; inside the app it is "GitHub Client". Fixed: "GitHub Client" as the Android label and the iOS display and bundle name. | Minor | "GitHub Client" everywhere. | 039 |
 | E2 | Repository heading order | 2.4.3 | **Fixed (034)** | In the widget test the owner is read before the repository name; on the Android emulator the order is right. **034:** the name and owner are one heading node, so the order no longer depends on layout. | Minor | One heading node for the name and owner. | 034 |
 | E3 | Repository row label | 1.3.1 | Fixed (039) | The label skips the visible "Updated …" and reads doubled punctuation ("parser.,"). Fixed: the label ends with the visible update line and drops the description's final period. | Minor | Add the update time; drop a trailing period from the description. | 039 |
-| E4 | Language of the content | 3.1.1 | Needs device check | The app is English only. A phone set to Japanese may read it with a Japanese voice. Checked in Flutter's source: the app-level `Localizations` reports the resolved app locale (`en`) with `setApplicationLocale`, and both platform bridges use it as the default language of every node, so screen readers should use an English voice on a phone set to Japanese. This is from the source only, not seen on a device. | Minor | On an iPhone and an Android phone with the system language set to Japanese, turn on VoiceOver or TalkBack and swipe through the user list, a profile and a repository. Pass if every English label ("People", "Try again", "25,187 followers") is read by an English voice; fail if a Japanese voice reads it with Japanese pronunciation. If it fails, mark the content as English with `Semantics(localeForSubtree: Locale('en'))` around the app. | 039, 041 |
+| E4 | Language of the content | 3.1.1 | **Fixed (043)** | The app is English only. A semantics node with no language is read in the phone's language, so a phone set to Japanese reads the English labels with a Japanese voice. The app locale (`en`) reaches Android's accessibility bridge only once, when the app starts, and is dropped if the bridge is not attached yet, so the nodes had no language. **043:** `AppSemanticsLocale` (`lib/app/app_semantics_locale.dart`), set as `MaterialApp.router`'s `builder`, wraps the app in `Semantics(localeForSubtree:)` with the resolved app locale (`Localizations.localeOf`, `en` today). Every semantics node gets that locale, and both platform bridges pass it to the screen reader as the node's language. Every screen state is tested to mark its labels English (§4). | Minor | Mark all app content with the app locale for assistive technology. | 039, 041, 043 |
 
 ## 2. Decisions
 
@@ -95,7 +95,7 @@ Approved by the owner on 2026-12-05:
 | 039 | `fix/039-a11y-copy` | C14, B6, E1, E3, E4 | In review (#40) |
 | 040 | `feature/040-focus-indicator` | C20, A3, C16 | In review (#41) |
 | 041 | `fix/041-a11y-review-fixes` | A1, E4, D22 | In review (#42) |
-| 043 | `fix/043-a11y-device-fixes` | A1 | In review |
+| 043 | `fix/043-a11y-device-fixes` | A1, E4 | In review |
 | Later, optional | reduce motion | C18 | — |
 | Later | high-contrast theme | C19 | Not now |
 
@@ -119,6 +119,7 @@ testAccessibilityGuidelines('rate limit', (tester, themeMode) async {
 - **States covered:** user list (loading, loaded, loading more, next-page error, next-page rate limit, error, empty, rate limit), profile (loading, loaded, no repositories, error, not found, rate limit), repository (first load, loaded, reloading, error, invalid path).
 - A new screen or state adds a `testAccessibilityGuidelines` call in its screen test.
 - Each state also gets one test per window that exactly one semantics node names the route (`expectNamesRouteOnce`), so no state opens without a screen name or with two.
+- Each state also gets one test that every labelled semantics node is marked English (`expectLabelsMarkedEnglish`), so screen readers use an English voice on a phone set to another language. `test/app/app_test.dart` checks the same for the whole app with the phone's locale set to Japanese.
 - Each state also asserts that it reached that state (for example the error text is shown), so a stub that lands on another state fails instead of checking the wrong screen.
 - The guidelines check what is on screen. States whose content starts below the fold scroll to it first (the user list's next-page states); other content below the fold is covered at sizes where it fits.
 
@@ -133,6 +134,7 @@ It checks the app's screens and navigation on a real emulator or simulator; it u
 `integration_test/app_flow_test.dart` runs the real app on an Android emulator or iOS simulator with fake repositories and a fake web view (no network). It walks list → profile → repository → back to profile → back to list and checks, on each screen:
 
 - the route name screen readers announce (`namesRoute`), also after going back;
+- that every label is marked English;
 - `androidTapTargetGuideline`, `iOSTapTargetGuideline` and `labeledTapTargetGuideline`, and that no exception was thrown;
 - that going back does not fetch the users or the profile again.
 
