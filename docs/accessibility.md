@@ -45,6 +45,7 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, **Needs device check*
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | C13 | Large text: no overflow | 1.4.4, 1.4.10 | **Fixed (033)** | The profile and repository error, not-found and rate-limit messages overflowed on a landscape phone at 200% (by 32–128 px), and on phones and tablets at 310% (by up to 510 px). The user list passed everywhere. | Major | `StateMessage` scrolls when its height is bounded and it does not fit. | 033 |
 | C13b | Large text: no truncated content | 1.4.4 | Fixed (038) | Logins, the profile name and repository names are cut to 1 line, the bio and descriptions to 3. At 200% on a small phone most logins are cut. The full text is only in screen reader labels. Fixed: above 130% text (`AppTextLines`) names take up to 2 lines and the bio and descriptions are never cut. | Major | Above 1.3× text: names up to 2 lines; bio and descriptions unlimited. | 038 |
+| C13c | Very large text: words break mid-word | 1.4.4 | **Fixed (043)** | At 310% text (iOS AX5) on a 402 pt phone, rows keep the avatar, stars and arrow beside the text, so the text column is too narrow: words break mid-word ("mojomb/o", "chron/ic", "langua/ge") and the profile name is cut after 2 lines. **043:** above 200% text (`AppTextLines.stackedLayoutTextScale`) user and repository rows stack, so their text gets the full row width, and names have no line limit. The matrix fails any text cut with an ellipsis above 200%. Real-font tests (`*_real_font_test.dart`) load the bundled fonts and check that no login or repository word breaks mid-word at 310% on a 402 pt phone. A single word wider than the whole line (for example `mojombo.github.io` at 310%) still breaks. | Major | Above 200% text: rows stack; names have no line limit. | 043 |
 | C14 | Plain language | 3.3.3 | Fixed (039) | "GitHub limit reached" is jargon. "No users to show." and "{login} wasn't found." give no next step. An invalid repository path says "Try again" with no button. Fixed (strings need review): the rate limit, empty list, not found and load errors say what happened and what to do next; an invalid repository path has its own message (`repoDetailInvalidPath`) that says to go back. | Major (invalid path), minor | New strings that say what happened and what to do next; retry wherever it can work. | 039 |
 | C15 | Tap targets and gestures | 2.5.8 | Pass | Tap target guidelines pass in every variant; icon buttons are 48 dp with an 8 dp gap; every action has a visible control. | — | — | — |
 | C16 | Contrast | 1.4.3, 1.4.11 | Fixed (040) | The text contrast guideline passes everywhere, including on the backdrop. The progress bar is 5.9:1 (Day) and 13:1 (Night). The focus overlay is 1.29:1 (Day) and 1.40:1 (Night): see C20. Disabled controls are exempt. Fixed with C20: the focus indicator is now the `primary` ring. | See C20 | — | 040 |
@@ -75,7 +76,7 @@ Approved by the owner on 2026-12-05:
 
 - **Bold Text:** when `MediaQuery.boldTextOf` is true, `wght` 400 → 600 and 600 → 700. 700 is registered in `pubspec.yaml` for both fonts.
 - **Focus:** a 2 dp `primary` focus ring (≥ 3:1) on `SurfaceCard`, repo rows and `SoftIconButton`. Repo rows get a trailing chevron like user rows.
-- **Large text** (text scale > 1.3): names up to 2 lines; bio and descriptions unlimited.
+- **Large text** (text scale > 1.3): names up to 2 lines; bio and descriptions unlimited. Above 2.0: rows stack and names are unlimited (043).
 - **Profile avatar:** decorative, excluded from semantics.
 - **App name:** "GitHub Client" everywhere (Android label, iOS display name).
 - **Copy:** new strings are drafted in PR 039 and reviewed there.
@@ -95,7 +96,7 @@ Approved by the owner on 2026-12-05:
 | 039 | `fix/039-a11y-copy` | C14, B6, E1, E3, E4 | In review (#40) |
 | 040 | `feature/040-focus-indicator` | C20, A3, C16 | In review (#41) |
 | 041 | `fix/041-a11y-review-fixes` | A1, E4, D22 | In review (#42) |
-| 043 | `fix/043-a11y-device-fixes` | A1, E4 | In review |
+| 043 | `fix/043-a11y-device-fixes` | A1, E4, C13c | In review |
 | Later, optional | reduce motion | C18 | — |
 | Later | high-contrast theme | C19 | Not now |
 
@@ -118,6 +119,7 @@ testAccessibilityGuidelines('rate limit', (tester, themeMode) async {
 - The variant sets the window and the platform text settings (`textScaleFactorTestValue`, `accessibilityFeaturesTestValue`) and resets them after the test, so screens read them through `MediaQuery` as they do on a device.
 - **States covered:** user list (loading, loaded, loading more, next-page error, next-page rate limit, error, empty, rate limit), profile (loading, loaded, no repositories, error, not found, rate limit), repository (first load, loaded, reloading, error, invalid path).
 - A new screen or state adds a `testAccessibilityGuidelines` call in its screen test.
+- At 310% text each variant also fails if any text is cut with an ellipsis (`expectNoTextCutWithEllipsis`). One-line text clipped without an ellipsis is left out, because the test font draws every glyph 1 em wide and would fail text that fits with the app's fonts. Real-font tests (`test/helpers/real_fonts.dart`) load the bundled fonts to check that rows do not break words mid-word.
 - Each state also gets one test per window that exactly one semantics node names the route (`expectNamesRouteOnce`), so no state opens without a screen name or with two.
 - Each state also gets one test that every labelled semantics node is marked English (`expectLabelsMarkedEnglish`), so screen readers use an English voice on a phone set to another language. `test/app/app_test.dart` checks the same for the whole app with the phone's locale set to Japanese.
 - Each state also asserts that it reached that state (for example the error text is shown), so a stub that lands on another state fails instead of checking the wrong screen.

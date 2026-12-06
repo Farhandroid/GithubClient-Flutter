@@ -188,4 +188,39 @@ void main() {
       );
     });
   });
+
+  group('text cut with an ellipsis', () {
+    Widget screen(Text text) {
+      return MaterialApp(
+        home: Center(child: SizedBox(width: 100, child: text)),
+      );
+    }
+
+    const longName = 'Tom Preston-Werner and a much longer name';
+
+    testWidgets('passes text shown in full', (tester) async {
+      await tester.pumpWidget(screen(const Text(longName)));
+
+      expectNoTextCutWithEllipsis(tester);
+    });
+
+    testWidgets('fails text cut with an ellipsis', (tester) async {
+      await tester.pumpWidget(
+        screen(
+          const Text(longName, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      );
+
+      expect(
+        () => expectNoTextCutWithEllipsis(tester),
+        throwsA(isA<TestFailure>()),
+      );
+    });
+
+    testWidgets('leaves out one-line text without an ellipsis', (tester) async {
+      await tester.pumpWidget(screen(const Text(longName, maxLines: 1)));
+
+      expectNoTextCutWithEllipsis(tester);
+    });
+  });
 }

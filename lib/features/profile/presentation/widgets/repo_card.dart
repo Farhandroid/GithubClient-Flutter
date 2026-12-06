@@ -48,6 +48,54 @@ final class RepoCard extends ConsumerWidget {
       ref.watch(clockProvider)(),
     );
 
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          repository.name,
+          maxLines: AppTextLines.name(textScaler),
+          overflow: AppTextLines.nameOverflow(textScaler),
+          style: theme.textTheme.titleMedium?.copyWith(color: scheme.onSurface),
+        ),
+        if (description != null && description.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            description,
+            maxLines: AppTextLines.longText(textScaler),
+            overflow: AppTextLines.longTextOverflow(textScaler),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.sm),
+        Wrap(
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.xs,
+          children: [
+            if (language != null && language.isNotEmpty)
+              Text(language, style: metaStyle),
+            Text(updated, style: metaStyle),
+          ],
+        ),
+      ],
+    );
+    final stars = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          Icons.star_rounded,
+          color: theme.extension<AppColors>()?.star,
+          size: AppSizes.iconSmall,
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Text(
+          compactCount(repository.stars),
+          style: theme.extension<AppTextStyles>()?.monoLabel,
+        ),
+      ],
+    );
+
     return Semantics(
       button: onTap != null,
       label: _semantics(l10n, updated),
@@ -70,72 +118,33 @@ final class RepoCard extends ConsumerWidget {
                         horizontal: AppSpacing.xl,
                         vertical: AppSpacing.lg,
                       ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                      child: AppTextLines.isStackedLayout(textScaler)
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text(
-                                  repository.name,
-                                  maxLines: AppTextLines.name(textScaler),
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    color: scheme.onSurface,
-                                  ),
-                                ),
-                                if (description != null &&
-                                    description.isNotEmpty) ...[
-                                  const SizedBox(height: AppSpacing.xs),
-                                  Text(
-                                    description,
-                                    maxLines: AppTextLines.longText(textScaler),
-                                    overflow: AppTextLines.longTextOverflow(
-                                      textScaler,
-                                    ),
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: AppSpacing.sm),
-                                Wrap(
-                                  spacing: AppSpacing.md,
-                                  runSpacing: AppSpacing.xs,
+                                details,
+                                const SizedBox(height: AppSpacing.md),
+                                Row(
                                   children: [
-                                    if (language != null && language.isNotEmpty)
-                                      Text(language, style: metaStyle),
-                                    Text(updated, style: metaStyle),
+                                    stars,
+                                    const Spacer(),
+                                    if (onTap != null) const RowArrow(),
                                   ],
                                 ),
                               ],
+                            )
+                          : Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: details),
+                                const SizedBox(width: AppSpacing.md),
+                                stars,
+                                if (onTap != null) ...[
+                                  const SizedBox(width: AppSpacing.sm),
+                                  const RowArrow(),
+                                ],
+                              ],
                             ),
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.star_rounded,
-                                color: theme.extension<AppColors>()?.star,
-                                size: AppSizes.iconSmall,
-                              ),
-                              const SizedBox(width: AppSpacing.xs),
-                              Text(
-                                compactCount(repository.stars),
-                                style: theme
-                                    .extension<AppTextStyles>()
-                                    ?.monoLabel,
-                              ),
-                            ],
-                          ),
-                          if (onTap != null) ...[
-                            const SizedBox(width: AppSpacing.sm),
-                            const RowArrow(),
-                          ],
-                        ],
-                      ),
                     ),
                   ),
                   if (showDivider)

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/app/theme/app_colors.dart';
 import 'package:github_client_flutter/app/theme/app_radius.dart';
+import 'package:github_client_flutter/app/theme/app_spacing.dart';
 import 'package:github_client_flutter/app/theme/app_text_styles.dart';
 import 'package:github_client_flutter/app/theme/app_theme.dart';
 import 'package:github_client_flutter/core/clock.dart';
@@ -357,5 +358,65 @@ void main() {
     );
 
     expect(find.byType(RowArrow), findsNothing);
+  });
+
+  group('above 200% text', () {
+    final longRepository = Repository(
+      id: 3,
+      name: 'chronic-natural-language-date-parser',
+      description: 'Chronic is a natural language date parser in Ruby.',
+      language: 'Ruby',
+      stars: 3200,
+      updatedAt: now.subtract(const Duration(days: 4)),
+      isFork: false,
+      htmlUrl: 'https://github.com/mojombo/chronic',
+    );
+
+    Future<void> pumpCard(WidgetTester tester, {VoidCallback? onTap}) async {
+      tester.view
+        ..physicalSize = const Size(402, 874)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 3.1;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpApp(
+        Scaffold(
+          body: SingleChildScrollView(
+            child: RepoCard(onTap: onTap, repository: longRepository),
+          ),
+        ),
+        overrides: overrides,
+      );
+    }
+
+    testWidgets('the stars and arrow sit below full-width text', (
+      tester,
+    ) async {
+      await pumpCard(tester, onTap: () {});
+
+      final name = find.text(longRepository.name);
+      final nameBox = tester.getRect(name);
+      final updatedBox = tester.getRect(find.text(l10n.repoCardUpdatedDays(4)));
+      final starBox = tester.getRect(find.byIcon(Icons.star_rounded));
+      final arrowBox = tester.getRect(find.byType(RowArrow));
+      expect(starBox.top, greaterThanOrEqualTo(updatedBox.bottom));
+      expect(arrowBox.top, greaterThanOrEqualTo(updatedBox.bottom));
+      expect(starBox.left, nameBox.left);
+      expect(
+        tester.getSize(find.byType(RepoCard)).width - nameBox.width,
+        lessThanOrEqualTo(2 * AppSpacing.xl),
+      );
+      expect(renderedParagraph(tester, name).maxLines, isNull);
+      expect(renderedParagraph(tester, name).didExceedMaxLines, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a row that cannot be opened has no arrow', (tester) async {
+      await pumpCard(tester);
+
+      expect(find.byType(RowArrow), findsNothing);
+      expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

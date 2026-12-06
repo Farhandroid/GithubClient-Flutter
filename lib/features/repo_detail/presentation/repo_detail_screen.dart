@@ -346,7 +346,7 @@ final class _RepoDetailHeader extends StatelessWidget {
                     Text(
                       name,
                       maxLines: AppTextLines.name(textScaler),
-                      overflow: TextOverflow.ellipsis,
+                      overflow: AppTextLines.nameOverflow(textScaler),
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: theme.colorScheme.onSurface,
                       ),
@@ -354,7 +354,7 @@ final class _RepoDetailHeader extends StatelessWidget {
                     Text(
                       owner,
                       maxLines: AppTextLines.name(textScaler),
-                      overflow: TextOverflow.ellipsis,
+                      overflow: AppTextLines.nameOverflow(textScaler),
                       style: theme.extension<AppTextStyles>()?.monoSmall,
                     ),
                   ],

@@ -39,7 +39,7 @@ final class ProfileHeader extends StatelessWidget {
             child: Text(
               title,
               maxLines: AppTextLines.name(textScaler),
-              overflow: TextOverflow.ellipsis,
+              overflow: AppTextLines.nameOverflow(textScaler),
               textAlign: TextAlign.center,
               style: theme.textTheme.headlineMedium?.copyWith(
                 color: theme.colorScheme.onSurface,
@@ -50,7 +50,7 @@ final class ProfileHeader extends StatelessWidget {
           Text(
             '@${profile.login}',
             maxLines: AppTextLines.name(textScaler),
-            overflow: TextOverflow.ellipsis,
+            overflow: AppTextLines.nameOverflow(textScaler),
             textAlign: TextAlign.center,
             style: theme.extension<AppTextStyles>()?.monoSmall,
           ),

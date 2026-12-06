@@ -8,18 +8,35 @@ void main() {
       final textScaler = TextScaler.linear(scale);
 
       expect(AppTextLines.isLargeText(textScaler), isFalse);
+      expect(AppTextLines.isStackedLayout(textScaler), isFalse);
       expect(AppTextLines.name(textScaler), 1);
+      expect(AppTextLines.nameOverflow(textScaler), TextOverflow.ellipsis);
       expect(AppTextLines.longText(textScaler), 3);
       expect(AppTextLines.longTextOverflow(textScaler), TextOverflow.ellipsis);
     }
   });
 
-  test('larger text lets names take 2 lines and long text any number', () {
-    for (final scale in [1.31, 2.0, 3.1]) {
+  test('text up to 200% lets names take 2 lines and long text any number', () {
+    for (final scale in [1.31, 2.0]) {
       final textScaler = TextScaler.linear(scale);
 
       expect(AppTextLines.isLargeText(textScaler), isTrue);
+      expect(AppTextLines.isStackedLayout(textScaler), isFalse);
       expect(AppTextLines.name(textScaler), 2);
+      expect(AppTextLines.nameOverflow(textScaler), TextOverflow.ellipsis);
+      expect(AppTextLines.longText(textScaler), isNull);
+      expect(AppTextLines.longTextOverflow(textScaler), isNull);
+    }
+  });
+
+  test('text above 200% stacks rows and never cuts names', () {
+    for (final scale in [2.01, 3.1]) {
+      final textScaler = TextScaler.linear(scale);
+
+      expect(AppTextLines.isLargeText(textScaler), isTrue);
+      expect(AppTextLines.isStackedLayout(textScaler), isTrue);
+      expect(AppTextLines.name(textScaler), isNull);
+      expect(AppTextLines.nameOverflow(textScaler), isNull);
       expect(AppTextLines.longText(textScaler), isNull);
       expect(AppTextLines.longTextOverflow(textScaler), isNull);
     }
@@ -30,6 +47,7 @@ void main() {
 
     expect(textScaler.scale(10) / 10, greaterThan(AppTextLines.largeTextScale));
     expect(AppTextLines.isLargeText(textScaler), isFalse);
+    expect(AppTextLines.isStackedLayout(textScaler), isFalse);
   });
 }
 

@@ -1,6 +1,6 @@
-import 'dart:ui' show SemanticsFlag;
-
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/app/theme/app_text_lines.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Window sizes from design system §7, plus a small phone in landscape.
@@ -79,6 +79,26 @@ Future<void> expectMeetsAccessibilityGuidelines(WidgetTester tester) async {
   await expectLater(tester, meetsGuideline(textContrastGuideline));
 }
 
+/// Fails when any text on screen ends in an ellipsis because it was cut,
+/// so names above 200% text are always shown in full.
+///
+/// Text clipped without an ellipsis (the profile's one-line stat values) is
+/// left out: the test font draws every glyph 1 em wide, much wider than the
+/// app's fonts, so it would fail text that fits with them.
+void expectNoTextCutWithEllipsis(WidgetTester tester) {
+  final paragraphs = tester.renderObjectList<RenderParagraph>(
+    find.byType(RichText),
+  );
+  for (final paragraph in paragraphs) {
+    expect(
+      paragraph.overflow == TextOverflow.ellipsis &&
+          paragraph.didExceedMaxLines,
+      isFalse,
+      reason: '"${paragraph.text.toPlainText()}" is cut with an ellipsis.',
+    );
+  }
+}
+
 /// Fails unless exactly one semantics node names the route, so screen
 /// readers announce one screen name when it opens.
 void expectNamesRouteOnce(WidgetTester tester) {
@@ -121,6 +141,9 @@ void testAccessibilityGuidelines(
         variant.apply(tester);
         await pumpState(tester, variant.themeMode);
         await expectMeetsAccessibilityGuidelines(tester);
+        if (variant.textScale > AppTextLines.stackedLayoutTextScale) {
+          expectNoTextCutWithEllipsis(tester);
+        }
       });
     }
   });
