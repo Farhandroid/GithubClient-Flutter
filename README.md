@@ -80,7 +80,7 @@ At the largest iOS text size, rows stack so text gets the full width and no word
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/architecture-dark.png">
-  <img alt="Architecture: the Flutter app's data layer calls the BFF over HTTPS, where a throttled API Gateway HTTP API invokes a TypeScript Lambda that reads the GitHub token from SSM Parameter Store, logs to CloudWatch and calls the GitHub REST API with an ETag cache." src="docs/images/architecture-light.png">
+  <img alt="Architecture: the Flutter app's data layer calls the BFF over HTTPS, where a throttled API Gateway HTTP API invokes a TypeScript Lambda that reads the GitHub token from SSM Parameter Store, logs to CloudWatch and calls the GitHub REST API with an ETag cache." src="docs/images/architecture-light.png" width="600">
 </picture>
 
 Each feature has presentation, domain and data layers; presentation and data depend on domain, and domain is pure Dart. The data layer calls the BFF over HTTPS, and the Lambda reads the GitHub token from SSM Parameter Store before calling GitHub. The repository screen loads the github.com page directly in a WebView. The diagram's source is [docs/architecture.mmd](docs/architecture.mmd).
