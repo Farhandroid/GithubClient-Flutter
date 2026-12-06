@@ -58,7 +58,7 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, **Needs device check*
 | # | Item | Status | Evidence | Severity | Fix | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | D21 | Guideline tests on every screen and state | **Fixed (033)** | Each screen checked only its loaded state, in Day, on one phone, at 100% text, though design system §11 asked for more. | Major | Shared helper (§4) on every state of every screen. | 033 |
-| D22 | End-to-end flow | Fixed (037) | No `integration_test`. Fixed: `integration_test/app_flow_test.dart`, run by `.github/workflows/integration.yml` on every pull request; text contrast stays in the matrix (§4). | Major | One test walks list → profile → repository → back against fake repositories and a fake web view, checking the guidelines and the route name on each screen. CI runs it on an Android emulator (ubuntu) and an iOS simulator (macOS) for every PR into develop, not as a required check yet. | 037 |
+| D22 | On-device integration test | Fixed (037) | No `integration_test`. Fixed: `integration_test/app_flow_test.dart`, run by `.github/workflows/integration.yml` on every pull request; text contrast stays in the matrix (§4). It covers the app's screens and navigation with fake repositories and a fake web view; the live BFF is not part of it. | Major | One test walks list → profile → repository → back against fake repositories and a fake web view, checking the guidelines and the route name on each screen. CI runs it on an Android emulator (ubuntu) and an iOS simulator (macOS) for every pull request, not as a required check yet. | 037 |
 
 ### E. Also found
 
@@ -125,7 +125,9 @@ testAccessibilityGuidelines('rate limit', (tester, themeMode) async {
 
 Widget tests assert semantics directly where the guidelines cannot: labels (`find.bySemanticsLabel`), headings, live regions and enabled state (`isSemantics(...)`), and that decorative widgets are excluded.
 
-### End-to-end flow (on a device)
+### On-device integration test
+
+It checks the app's screens and navigation on a real emulator or simulator; it uses fake repositories and a fake web view, so the live BFF is not part of it.
 
 `integration_test/app_flow_test.dart` runs the real app on an Android emulator or iOS simulator with fake repositories and a fake web view (no network). It walks list → profile → repository → back to profile → back to list and checks, on each screen:
 

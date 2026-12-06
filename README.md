@@ -99,7 +99,7 @@ Dev dependencies:
 
 - `build_runner`, `riverpod_generator`, `freezed`, and `json_serializable`: generate the Riverpod, Freezed, and JSON code.
 - `flutter_test`: widget and unit tests.
-- `integration_test` (Flutter SDK): the end-to-end flow on an emulator or simulator.
+- `integration_test` (Flutter SDK): the on-device integration test. It walks list → profile → repository → back on an emulator or simulator with fake repositories and a fake web view; the live BFF is not part of it.
 - `mocktail`: test doubles.
 - `fake_async`: tests that move the clock, including the rate-limit countdown.
 - `very_good_analysis`: the lint rules included from `analysis_options.yaml`.
