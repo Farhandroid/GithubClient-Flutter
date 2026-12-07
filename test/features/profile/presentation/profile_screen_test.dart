@@ -116,12 +116,12 @@ void main() {
 
     expect(
       tester.getSemantics(find.byType(ProfileSkeleton)),
-      isSemantics(label: l10n.profileLoading('mojombo'), namesRoute: true),
+      isSemantics(label: l10n.profileLoading('mojombo'), namesRoute: false),
     );
     expect(find.byType(ProfileHeader), findsNothing);
   });
 
-  group('names the route with the login when the profile fails', () {
+  group('names the route with the login in every state', () {
     final failures = <String, ApiFailure>{
       'error': const NetworkFailure(),
       'not found': const NotFoundFailure(),
@@ -129,10 +129,19 @@ void main() {
         DateTime.now().add(const Duration(minutes: 5)),
       ),
     };
-    for (final MapEntry(key: state, value: failure) in failures.entries) {
+    final stubs = <String, void Function()>{
+      'loading': () =>
+          when(() => repository.getProfileDetails(any()))
+              .thenAnswer((_) => Completer<ProfileDetails>().future),
+      'loaded': stubSuccess,
+      for (final MapEntry(key: state, value: failure) in failures.entries)
+        state: () =>
+            when(() => repository.getProfileDetails(any()))
+                .thenAnswer((_) => Future.error(failure)),
+    };
+    for (final MapEntry(key: state, value: stub) in stubs.entries) {
       testWidgets(state, (tester) async {
-        when(() => repository.getProfileDetails(any()))
-            .thenAnswer((_) => Future.error(failure));
+        stub();
 
         await pumpScreen(tester);
         await tester.pump();

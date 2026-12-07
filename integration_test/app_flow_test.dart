@@ -22,18 +22,20 @@ import 'package:integration_test/integration_test.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import '../test/features/repo_detail/fake_webview_platform.dart';
+import '../test/helpers/accessibility_guidelines.dart';
 import '../test/helpers/offline_cache_manager.dart';
 
 const _transition = Duration(milliseconds: 400);
 
-/// The tap target and label guidelines. Text contrast is checked by the
-/// widget-test matrix instead: on the Android emulator it sampled backdrop
-/// pixels instead of the text and failed on readable text.
+/// The tap target and label guidelines, and English labels. Text contrast
+/// is checked by the widget-test matrix instead: on the Android emulator it
+/// sampled backdrop pixels instead of the text and failed on readable text.
 Future<void> expectMeetsDeviceGuidelines(WidgetTester tester) async {
   expect(tester.takeException(), isNull);
   await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
   await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
   await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+  expectLabelsMarkedEnglish(tester);
 }
 
 void main() {
@@ -97,7 +99,7 @@ void main() {
 
     expect(find.byType(ProfileScreen), findsOneWidget);
     expect(find.byType(RepoCard), findsOneWidget);
-    expect(routeNames(), ['Tom Preston-Werner']);
+    expect(routeNames(), [l10n.profileScreenName('mojombo')]);
     await expectMeetsDeviceGuidelines(tester);
 
     await tester.tap(find.byType(RepoCard));
@@ -117,7 +119,7 @@ void main() {
 
     await goBack(RepoDetailScreen);
     expect(find.byType(RepoDetailScreen), findsNothing);
-    expect(routeNames(), ['Tom Preston-Werner']);
+    expect(routeNames(), [l10n.profileScreenName('mojombo')]);
 
     await goBack(ProfileScreen);
     expect(find.byType(ProfileScreen), findsNothing);

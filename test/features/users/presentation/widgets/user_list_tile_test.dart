@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:github_client_flutter/app/theme/app_radius.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_theme.dart';
+import 'package:github_client_flutter/core/widgets/row_arrow.dart';
 import 'package:github_client_flutter/core/widgets/surface_card.dart';
 import 'package:github_client_flutter/core/widgets/user_avatar.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
@@ -172,4 +173,58 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('above 200% text', () {
+    const longUser = User(
+      id: 18,
+      login: 'wayneeseguin-with-a-very-long-login',
+      avatarUrl: 'https://example.com/18',
+    );
+
+    Future<void> pumpTile(WidgetTester tester, {VoidCallback? onTap}) async {
+      tester.view
+        ..physicalSize = const Size(402, 874)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 3.1;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpApp(
+        Scaffold(
+          body: SingleChildScrollView(
+            child: UserListTile(user: longUser, onTap: onTap),
+          ),
+        ),
+        overrides: overrides,
+      );
+    }
+
+    testWidgets('the avatar and arrow sit above a full-width login', (
+      tester,
+    ) async {
+      await pumpTile(tester, onTap: () {});
+
+      final login = find.text(longUser.login);
+      final loginBox = tester.getRect(login);
+      final avatarBox = tester.getRect(find.byType(UserAvatar));
+      final arrowBox = tester.getRect(find.byType(RowArrow));
+      expect(loginBox.top, greaterThanOrEqualTo(avatarBox.bottom));
+      expect(loginBox.top, greaterThanOrEqualTo(arrowBox.bottom));
+      expect(loginBox.left, avatarBox.left);
+      expect(loginBox.right, arrowBox.right);
+      expect(renderedParagraph(tester, login).maxLines, isNull);
+      expect(renderedParagraph(tester, login).didExceedMaxLines, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a row that cannot be tapped has no arrow', (tester) async {
+      await pumpTile(tester);
+
+      expect(find.byType(RowArrow), findsNothing);
+      expect(
+        tester.getRect(find.text(longUser.login)).top,
+        greaterThanOrEqualTo(tester.getRect(find.byType(UserAvatar)).bottom),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

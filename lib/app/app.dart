@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:github_client_flutter/app/app_semantics_locale.dart';
 import 'package:github_client_flutter/app/router/app_router.dart';
 import 'package:github_client_flutter/app/theme/app_theme.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
@@ -14,6 +15,7 @@ class App extends ConsumerWidget {
     final isBoldText = MediaQuery.boldTextOf(context);
 
     return MaterialApp.router(
+      builder: (context, child) => AppSemanticsLocale(child: child!),
       darkTheme: AppTheme.dark(isBoldText: isBoldText),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       onGenerateTitle: (context) => context.l10n.appTitle,

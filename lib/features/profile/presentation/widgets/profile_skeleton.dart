@@ -68,7 +68,6 @@ final class ProfileSkeleton extends StatelessWidget {
 
     return Semantics(
       label: context.l10n.profileLoading(login),
-      namesRoute: true,
       child: ExcludeSemantics(child: Shimmer(child: framed)),
     );
   }

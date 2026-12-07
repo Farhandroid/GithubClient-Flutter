@@ -1,6 +1,6 @@
-import 'dart:ui' show SemanticsFlag;
-
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:github_client_flutter/app/theme/app_text_lines.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Window sizes from design system §7, plus a small phone in landscape.
@@ -79,6 +79,26 @@ Future<void> expectMeetsAccessibilityGuidelines(WidgetTester tester) async {
   await expectLater(tester, meetsGuideline(textContrastGuideline));
 }
 
+/// Fails when any text on screen ends in an ellipsis because it was cut,
+/// so names above 200% text are always shown in full.
+///
+/// Text clipped without an ellipsis (the profile's one-line stat values) is
+/// left out: the test font draws every glyph 1 em wide, much wider than the
+/// app's fonts, so it would fail text that fits with them.
+void expectNoTextCutWithEllipsis(WidgetTester tester) {
+  final paragraphs = tester.renderObjectList<RenderParagraph>(
+    find.byType(RichText),
+  );
+  for (final paragraph in paragraphs) {
+    expect(
+      paragraph.overflow == TextOverflow.ellipsis &&
+          paragraph.didExceedMaxLines,
+      isFalse,
+      reason: '"${paragraph.text.toPlainText()}" is cut with an ellipsis.',
+    );
+  }
+}
+
 /// Fails unless exactly one semantics node names the route, so screen
 /// readers announce one screen name when it opens.
 void expectNamesRouteOnce(WidgetTester tester) {
@@ -89,8 +109,25 @@ void expectNamesRouteOnce(WidgetTester tester) {
   );
 }
 
-/// Adds one test per [accessibilityVariants] entry for a screen state, and
-/// one test per window size that the state names its route exactly once.
+/// Fails unless every labelled semantics node is marked English, so screen
+/// readers use an English voice on a phone set to another language.
+void expectLabelsMarkedEnglish(WidgetTester tester) {
+  final labelledNodes = find.semantics
+      .byPredicate((node) => node.label.isNotEmpty)
+      .evaluate();
+  expect(labelledNodes, isNotEmpty, reason: 'The screen has no labels.');
+  for (final node in labelledNodes) {
+    expect(
+      node.getSemanticsData().locale,
+      const Locale('en'),
+      reason: '"${node.label}" is not marked English.',
+    );
+  }
+}
+
+/// Adds one test per [accessibilityVariants] entry for a screen state, one
+/// test per window size that the state names its route exactly once, and
+/// one test that its labels are marked English.
 ///
 /// [pumpState] pumps the state in the given theme; the variant has already
 /// set the window size and text settings.
@@ -104,6 +141,9 @@ void testAccessibilityGuidelines(
         variant.apply(tester);
         await pumpState(tester, variant.themeMode);
         await expectMeetsAccessibilityGuidelines(tester);
+        if (variant.textScale > AppTextLines.stackedLayoutTextScale) {
+          expectNoTextCutWithEllipsis(tester);
+        }
       });
     }
   });
@@ -122,5 +162,10 @@ void testAccessibilityGuidelines(
         expectNamesRouteOnce(tester);
       });
     }
+  });
+
+  testWidgets('$state marks its labels as English', (tester) async {
+    await pumpState(tester, ThemeMode.light);
+    expectLabelsMarkedEnglish(tester);
   });
 }

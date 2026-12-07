@@ -33,15 +33,13 @@ final class ProfileHeader extends StatelessWidget {
         children: [
           _RingedAvatar(profile: profile),
           const SizedBox(height: AppSpacing.xl),
-          // The screen has no app bar, so the name is its top heading and
-          // the name screen readers announce for the route.
+          // The screen has no app bar, so the name is its top heading.
           Semantics(
             header: true,
-            namesRoute: true,
             child: Text(
               title,
               maxLines: AppTextLines.name(textScaler),
-              overflow: TextOverflow.ellipsis,
+              overflow: AppTextLines.nameOverflow(textScaler),
               textAlign: TextAlign.center,
               style: theme.textTheme.headlineMedium?.copyWith(
                 color: theme.colorScheme.onSurface,
@@ -52,7 +50,7 @@ final class ProfileHeader extends StatelessWidget {
           Text(
             '@${profile.login}',
             maxLines: AppTextLines.name(textScaler),
-            overflow: TextOverflow.ellipsis,
+            overflow: AppTextLines.nameOverflow(textScaler),
             textAlign: TextAlign.center,
             style: theme.extension<AppTextStyles>()?.monoSmall,
           ),

@@ -98,7 +98,9 @@ void main() {
     });
   }
 
-  testWidgets('the name is a heading that names the route', (tester) async {
+  testWidgets('the name is a heading that does not name the route', (
+    tester,
+  ) async {
     await tester.pumpApp(
       const Scaffold(body: ProfileHeader(profile: profile)),
       overrides: overrides,
@@ -109,7 +111,7 @@ void main() {
       isSemantics(
         label: 'Tom Preston-Werner',
         isHeader: true,
-        namesRoute: true,
+        namesRoute: false,
       ),
     );
   });

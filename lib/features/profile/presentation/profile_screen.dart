@@ -45,22 +45,23 @@ class ProfileScreen extends ConsumerWidget {
             children: [
               if (Navigator.of(context).canPop()) const _BackButton(),
               Expanded(
-                child: details.when(
-                  data: (value) => _ProfileBody(
-                    login: login,
-                    profile: value.profile,
-                    repositories: value.repositories,
-                    mayHaveMoreRepositories: value.mayHaveMoreRepositories,
+                // The login is known in every state, so the route keeps one
+                // name while the profile loads, fails or arrives.
+                child: Semantics(
+                  label: context.l10n.profileScreenName(login),
+                  namesRoute: true,
+                  explicitChildNodes: true,
+                  child: details.when(
+                    data: (value) => _ProfileBody(
+                      login: login,
+                      profile: value.profile,
+                      repositories: value.repositories,
+                      mayHaveMoreRepositories: value.mayHaveMoreRepositories,
+                    ),
+                    error: (error, _) =>
+                        _ProfileError(login: login, error: error),
+                    loading: () => ProfileSkeleton(login: login),
                   ),
-                  // The profile name is unknown here, so the login names
-                  // the route without adding anything visible.
-                  error: (error, _) => Semantics(
-                    label: context.l10n.profileScreenName(login),
-                    namesRoute: true,
-                    explicitChildNodes: true,
-                    child: _ProfileError(login: login, error: error),
-                  ),
-                  loading: () => ProfileSkeleton(login: login),
                 ),
               ),
             ],

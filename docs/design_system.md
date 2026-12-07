@@ -140,7 +140,7 @@ Weights are **400 and 600 only**, plus **700 for Bold Text**: when the system Bo
 Text rules:
 
 - Never fix a text container's height. Use `maxLines` + `TextOverflow.ellipsis`, so 200% text scale wraps instead of clipping.
-- **Line limits follow the text size** (`AppTextLines`, `lib/app/theme/app_text_lines.dart`). Up to 130% text, names (logins, profile names, repository names and owners) take 1 line and long text (bios, descriptions) up to 3, with an ellipsis. Above 130%, names take up to 2 lines and long text is never cut (no ellipsis: an ellipsis without a line limit cuts after the first line). The scale is read at the body size (15), because Android scales small text more.
+- **Line limits follow the text size** (`AppTextLines`, `lib/app/theme/app_text_lines.dart`). Up to 130% text, names (logins, profile names, repository names and owners) take 1 line and long text (bios, descriptions) up to 3, with an ellipsis. Above 130%, names take up to 2 lines and long text is never cut (no ellipsis: an ellipsis without a line limit cuts after the first line). Above 200% (`AppTextLines.stackedLayoutTextScale`), names have no line limit and no ellipsis, and rows stack (`AppTextLines.isStackedLayout`, see `UserListTile` and `RepoCard`) so their text gets the full row width instead of breaking mid-word. The scale is read at the body size (15), because Android scales small text more.
 - Max lines: names 1, descriptions and bio 3, error messages unlimited.
 - Numbers ≥ 1000 are compacted (`1.2k`, `34k`, `1.1M`) by a formatter in `lib/core/`, with unit tests.
 
@@ -262,6 +262,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 - Avatar `avatarList` (40) as a rounded square, radius `sm`. Loading/failed: `primaryContainer` with the login's first letter (uppercase) in `titleMedium` / `onPrimaryContainer`.
 - Login: `titleMedium`, `onSurface`, a name line limit (§4) with ellipsis. Avatar ↔ text gap `lg`.
 - Trailing, only when tappable: `RowArrow`, a `rowArrow` (32) circle in `primaryContainer` holding `Icons.arrow_forward_rounded` (`iconSmall`, `onPrimaryContainer`), gap `sm`. Excluded from semantics.
+- **Above 200% text** (stacked): the avatar sits at the top left and the arrow at the top right of the same line; the login goes below them (gap `md`) across the full row width, with no line limit.
 - No dividers: the cards and the `sm` gap separate rows.
 - Semantics: one button node, label `"<login>, opens profile"`. Without `onTap` it is plain text with no ink.
 - Inputs: `User` entity + `VoidCallback onTap`. Stateless.
@@ -301,6 +302,7 @@ Set these in `AppTheme` so widgets don't style themselves:
 - Name `titleMedium` / `onSurface`, a name line limit. Description `bodyMedium` / `onSurfaceVariant`, a long-text line limit, hidden if empty (§4).
 - Meta (`Wrap`, spacing `md`): language and "Updated …" in `bodySmall` / `onSurfaceVariant`.
 - Top right: `Icons.star_rounded` (`iconSmall`, `AppColors.star`) + count in `monoLabel`, then, only when tappable, `RowArrow` after a `sm` gap, so a repository row shows it opens like a user row does.
+- **Above 200% text** (stacked): the name, description and meta take the full row width; the stars and count go below them (gap `md`) at the left, with `RowArrow` at the right of the same line.
 - Keyboard focus draws a `FocusRing` following the row's `borderRadius`.
 - Whole row is one tap target. Semantics: `"<name>, <description>, <stars> stars, written in <language>. <Updated …>. Opens repository."`, with the stars grouped ("3,254") and the description's final period dropped. Parts that are missing are left out.
 - Inputs: `Repository` entity, `onTap`, `borderRadius`, `showDivider`. Formatting comes from `lib/core/` helpers.
@@ -329,7 +331,7 @@ Every screen shows a shimmer skeleton while its first content loads. The skeleto
 - **Colors:** bones use `surfaceContainerHigh`; the highlight uses `surfaceContainerHighest`. Both come from the theme, so light and dark work without extra code. Never a hardcoded color.
 - **Performance:** one `AnimationController` per skeleton (not per bone), inside a `RepaintBoundary`, disposed with the widget.
 - **Reduce motion:** when `MediaQuery.disableAnimationsOf(context)` is true, the skeleton is shown without animation.
-- **Accessibility:** the skeleton is excluded from semantics; the screen announces `commonLoading` once. The profile skeleton says `profileLoading` ("Loading <login>'s profile") instead and names the route, because the profile name is not known yet.
+- **Accessibility:** the skeleton is excluded from semantics; the screen announces `commonLoading` once. The profile skeleton says `profileLoading` ("Loading <login>'s profile") instead. It does not name the route; the profile screen does that in every state (§12).
 - **Where:**
 
 | Screen | Skeleton |
@@ -440,9 +442,9 @@ Rules:
   "commonTryAgain": "Try again",
   "@commonTryAgain": {"description": "Retry button on error states."},
   "profileLoading": "Loading {login}'s profile",
-  "@profileLoading": {"description": "Screen reader label of the profile loading skeleton. It is also the name announced when the profile opens.", "placeholders": {"login": {"type": "String"}}},
+  "@profileLoading": {"description": "Screen reader label of the profile loading skeleton.", "placeholders": {"login": {"type": "String"}}},
   "profileScreenName": "{login}'s profile",
-  "@profileScreenName": {"description": "Name screen readers announce for the profile screen when it shows an error, not found or rate limit, so the screen is named before the profile loads.", "placeholders": {"login": {"type": "String"}}},
+  "@profileScreenName": {"description": "Name screen readers announce for the profile screen in every state: loading, loaded, error, not found and rate limit.", "placeholders": {"login": {"type": "String"}}},
   "commonLoading": "Loading",
   "@commonLoading": {"description": "Announced once to screen readers while content loads."},
   "repoCardUpdatedJustNow": "Updated just now",
@@ -495,12 +497,12 @@ Material icons, `_rounded` variants only (`Icons.star_rounded`, not `Icons.star`
 - **PageBackdrop, SurfaceCard and SoftIconButton:** Day wash and Night glow colors and position, decorative (no semantics, no hits), card color, radius, shadow and tap behavior in both themes; the button's size, icon color, tooltip label, and its disabled state; the focus ring on Tab.
 - **FocusRing:** no ring without focus, a 2 dp `primary` ring on Tab in both themes, none in touch mode, and it follows highlight-mode changes.
 - **Contrast test:** for both themes, assert every pair listed under §3.3 "Verified by" (≥ 4.5 for text, ≥ 3.0 for `star` and `outline`), including text on the backdrop top color.
-- **Localization test helper:** a `pumpApp` extension in `test/helpers/` wraps every widget test in a `MaterialApp` with `AppLocalizations.localizationsDelegates`, `supportedLocales` and the app theme. Tests find text through `AppLocalizations`, not hardcoded literals.
+- **Localization test helper:** a `pumpApp` extension in `test/helpers/` wraps every widget test in a `MaterialApp` with `AppLocalizations.localizationsDelegates`, `supportedLocales`, the app theme and `AppSemanticsLocale` as the `builder`. Tests find text through `AppLocalizations`, not hardcoded literals.
 - **ARB test:** every key in `app_en.arb` has an `@key` entry with a non-empty `description`.
 - **Widget tests for every screen and component:** pump in light and dark, in portrait and landscape, and at `TextScaler.linear(2.0)`. Assert no overflow (`tester.takeException()` is null) and run `meetsGuideline(androidTapTargetGuideline)`, `meetsGuideline(iOSTapTargetGuideline)`, `meetsGuideline(labeledTapTargetGuideline)` and `meetsGuideline(textContrastGuideline)`.
-- **Accessibility matrix for every screen state:** each loading, loaded, empty, error and rate-limit state calls `testAccessibilityGuidelines` (`test/helpers/accessibility_guidelines.dart`), which runs the overflow check and the four guidelines in both themes, the five test sizes (§7), 100%, 200% and 310% text, and Bold Text (§12), and checks at each test size that exactly one node names the route.
+- **Accessibility matrix for every screen state:** each loading, loaded, empty, error and rate-limit state calls `testAccessibilityGuidelines` (`test/helpers/accessibility_guidelines.dart`), which runs the overflow check and the four guidelines in both themes, the five test sizes (§7), 100%, 200% and 310% text, and Bold Text (§12), checks at each test size that exactly one node names the route, checks that every label is marked English, and fails any text cut with an ellipsis at 310%. Rows that change layout above 200% also have a real-font test (`test/helpers/real_fonts.dart`) that no word breaks mid-word at 310% on a 402 pt phone.
 - **Rotation test:** changing the test view size does not call the repository again.
-- **On-device integration test:** `integration_test/app_flow_test.dart` covers the screens and navigation on an emulator or simulator, without the live BFF. It walks list → profile → repository → back on a device with fake repositories and a fake web view, checking each screen's route name and the tap target and label guidelines (`docs/accessibility.md` §4).
+- **On-device integration test:** `integration_test/app_flow_test.dart` covers the screens and navigation on an emulator or simulator, without the live BFF. It walks list → profile → repository → back on a device with fake repositories and a fake web view, checking each screen's route name, that its labels are marked English, and the tap target and label guidelines (`docs/accessibility.md` §4).
 - **Shimmer:** the animation runs and is disposed with the widget, it is static when animations are disabled, and tests never use pumpAndSettle while a shimmer is visible.
 - **Golden tests (optional, ask first):** they catch visual regressions, but they are fragile across platforms and Flutter versions.
 
@@ -509,7 +511,8 @@ Material icons, `_rounded` variants only (`Icons.star_rounded`, not `Icons.star`
 The app targets WCAG 2.2 AA. `docs/accessibility.md` holds the audit, the approved decisions, the fix plan and how accessibility is tested; a PR that changes accessibility updates it.
 
 - Every screen state passes the accessibility matrix (§11): no overflow, tap targets, labels and text contrast, in both themes, at 100%, 200% and 310% text (310% is the largest iOS size), and with Bold Text.
-- Every screen names its route (`Semantics(namesRoute: true)`) with its visible title, so TalkBack announces it when it opens and when you come back to it. Screens have no app bar, so the title heading carries it. While the profile name is unknown, the profile names its route without changing what is shown: `profileLoading` while it loads, `profileScreenName` ("<login>'s profile") on an error, not-found or rate-limit state. Every screen state has exactly one route name.
+- Every screen names its route (`Semantics(namesRoute: true)`) with its visible title, so TalkBack announces it when it opens and when you come back to it. Screens have no app bar, so the title heading carries it on the list and repository screens. The profile names its route `profileScreenName` ("<login>'s profile") in every state (loading, loaded, error, not found, rate limit), without changing what is shown, so the name stays the same when the profile arrives. The profile name stays a heading but does not name the route. Every screen state has exactly one route name.
+- **Content language:** `AppSemanticsLocale` (`lib/app/app_semantics_locale.dart`) wraps the app in `Semantics(localeForSubtree:)` with the app locale, so screen readers read the English text with an English voice on a phone set to another language. Test apps that build their own `MaterialApp` use it as the `builder` too (`pumpApp`).
 - Screen readers get one node per row or card with one label, headings for screen titles and sections, full numbers instead of compact ones, and no decorative items (§8, §10).
 - Bold Text (iOS) and the bold font setting (Android) make every style one weight step heavier (§4). Widgets keep taking styles from the theme, so they follow it without changes.
 - **Keyboard focus** is always visible: every tappable card and row draws a 2 dp `primary` `FocusRing` (§8), because the 12% ink focus overlay is only about 1.3:1.

@@ -18,9 +18,24 @@ final class UserListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final textScaler = MediaQuery.textScalerOf(context);
     final label = onTap == null
         ? user.login
         : context.l10n.userListTileSemantics(user.login);
+    final avatar = UserAvatar(
+      imageUrl: user.avatarUrl,
+      login: user.login,
+      size: AppSizes.avatarList,
+      radius: AppRadius.sm,
+    );
+    final login = Text(
+      user.login,
+      maxLines: AppTextLines.name(textScaler),
+      overflow: AppTextLines.nameOverflow(textScaler),
+      style: theme.textTheme.titleMedium?.copyWith(
+        color: theme.colorScheme.onSurface,
+      ),
+    );
 
     // The card's InkWell is inside ExcludeSemantics, so the tap action is
     // given to this node; without it a screen reader announces a button
@@ -37,31 +52,32 @@ final class UserListTile extends StatelessWidget {
             horizontal: AppSpacing.lg,
             vertical: AppSpacing.md,
           ),
-          child: Row(
-            children: [
-              UserAvatar(
-                imageUrl: user.avatarUrl,
-                login: user.login,
-                size: AppSizes.avatarList,
-                radius: AppRadius.sm,
-              ),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Text(
-                  user.login,
-                  maxLines: AppTextLines.name(MediaQuery.textScalerOf(context)),
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.onSurface,
-                  ),
+          child: AppTextLines.isStackedLayout(textScaler)
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        avatar,
+                        const Spacer(),
+                        if (onTap != null) const RowArrow(),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    login,
+                  ],
+                )
+              : Row(
+                  children: [
+                    avatar,
+                    const SizedBox(width: AppSpacing.lg),
+                    Expanded(child: login),
+                    if (onTap != null) ...[
+                      const SizedBox(width: AppSpacing.sm),
+                      const RowArrow(),
+                    ],
+                  ],
                 ),
-              ),
-              if (onTap != null) ...[
-                const SizedBox(width: AppSpacing.sm),
-                const RowArrow(),
-              ],
-            ],
-          ),
         ),
       ),
     );
