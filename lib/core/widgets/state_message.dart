@@ -5,6 +5,7 @@ import 'package:github_client_flutter/app/theme/app_radius.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
+import 'package:github_client_flutter/core/widgets/state_announcement.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _contentMaxWidth = 320.0;
@@ -77,8 +78,11 @@ final class _Centered extends StatelessWidget {
             children: [
               Icon(icon, color: iconColor, size: AppSizes.tapTarget),
               const SizedBox(height: AppSpacing.lg),
-              Semantics(
-                liveRegion: isError,
+              // A rate limit that becomes retryable is a new state to
+              // announce; the countdown before it is not.
+              StateAnnouncement(
+                key: ValueKey(onRetry == null),
+                message: message,
                 child: Text(
                   message,
                   style: theme.textTheme.bodyLarge?.copyWith(
@@ -151,8 +155,8 @@ final class _OfflineBanner extends StatelessWidget {
                 ),
                 const SizedBox(width: AppSpacing.lg),
                 Expanded(
-                  child: Semantics(
-                    liveRegion: true,
+                  child: StateAnnouncement(
+                    message: message,
                     child: Text(
                       message,
                       style: theme.textTheme.bodyMedium?.copyWith(

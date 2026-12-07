@@ -10,6 +10,7 @@ import 'package:github_client_flutter/core/network/api_failure.dart';
 import 'package:github_client_flutter/core/widgets/page_backdrop.dart';
 import 'package:github_client_flutter/core/widgets/rate_limit_recovery.dart';
 import 'package:github_client_flutter/core/widgets/shimmer.dart';
+import 'package:github_client_flutter/core/widgets/state_announcement.dart';
 import 'package:github_client_flutter/core/widgets/state_message.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_notifier.dart';
@@ -353,11 +354,15 @@ final class _MoreFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     if (isLoading) {
-      return Semantics(
-        label: context.l10n.commonLoading,
-        child: ExcludeSemantics(
-          child: Shimmer(child: UserListSkeletonRow(columns: columns)),
+      return StateAnnouncement(
+        message: l10n.commonLoading,
+        child: Semantics(
+          label: l10n.commonLoading,
+          child: ExcludeSemantics(
+            child: Shimmer(child: UserListSkeletonRow(columns: columns)),
+          ),
         ),
       );
     }
@@ -366,11 +371,15 @@ final class _MoreFooter extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: Column(
         children: [
-          Text(message, textAlign: TextAlign.center),
+          StateAnnouncement(
+            key: ValueKey(retryEnabled),
+            message: message,
+            child: Text(message, textAlign: TextAlign.center),
+          ),
           const SizedBox(height: AppSpacing.md),
           FilledButton(
             onPressed: retryEnabled ? onRetry : null,
-            child: Text(context.l10n.commonTryAgain),
+            child: Text(l10n.commonTryAgain),
           ),
         ],
       ),
