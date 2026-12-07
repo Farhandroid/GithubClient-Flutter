@@ -3,6 +3,7 @@ import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
 import 'package:github_client_flutter/app/theme/app_text_lines.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
+import 'package:github_client_flutter/core/widgets/row_arrow.dart';
 import 'package:github_client_flutter/core/widgets/surface_card.dart';
 import 'package:github_client_flutter/core/widgets/user_avatar.dart';
 import 'package:github_client_flutter/features/users/domain/user.dart';
@@ -57,33 +58,10 @@ final class UserListTile extends StatelessWidget {
               ),
               if (onTap != null) ...[
                 const SizedBox(width: AppSpacing.sm),
-                const _RowArrow(),
+                const RowArrow(),
               ],
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-final class _RowArrow extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return SizedBox.square(
-      dimension: AppSizes.rowArrow,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.primaryContainer,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          Icons.arrow_forward_rounded,
-          color: scheme.onPrimaryContainer,
-          size: AppSizes.iconSmall,
         ),
       ),
     );

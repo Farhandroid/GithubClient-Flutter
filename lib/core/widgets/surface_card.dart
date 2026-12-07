@@ -1,6 +1,7 @@
 import 'package:github_client_flutter/app/theme/app_colors.dart';
 import 'package:github_client_flutter/app/theme/app_radius.dart';
 import 'package:github_client_flutter/app/theme/app_shadows.dart';
+import 'package:github_client_flutter/core/widgets/focus_ring.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A raised surface: `surfaceContainerLow` with a soft theme shadow.
@@ -35,7 +36,12 @@ final class SurfaceCard extends StatelessWidget {
         borderRadius: borderRadius,
         clipBehavior: Clip.antiAlias,
         color: theme.colorScheme.surfaceContainerLow,
-        child: tap == null ? content : InkWell(onTap: tap, child: content),
+        child: tap == null
+            ? content
+            : FocusRing(
+                borderRadius: borderRadius,
+                child: InkWell(onTap: tap, child: content),
+              ),
       ),
     );
   }
