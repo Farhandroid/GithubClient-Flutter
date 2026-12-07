@@ -45,13 +45,14 @@ void main() {
         ..devicePixelRatio = 1;
       addTearDown(tester.view.reset);
     }
+    final isBoldText = tester.platformDispatcher.accessibilityFeatures.boldText;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           externalUrlProvider.overrideWithValue(_RecordingUrl(opened)),
         ],
         child: MaterialApp(
-          darkTheme: AppTheme.dark(),
+          darkTheme: AppTheme.dark(isBoldText: isBoldText),
           home: Builder(
             builder: (context) {
               final screen = RepoDetailScreen(owner: owner, name: name);
@@ -66,7 +67,7 @@ void main() {
           ),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.light(),
+          theme: AppTheme.light(isBoldText: isBoldText),
           themeMode: themeMode,
         ),
       ),

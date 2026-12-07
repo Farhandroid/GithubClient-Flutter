@@ -14,13 +14,18 @@ extension PumpApp on WidgetTester {
     return pumpWidget(
       ProviderScope(
         overrides: overrides,
-        child: MaterialApp(
-          darkTheme: AppTheme.dark(),
-          home: widget,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.light(),
-          themeMode: themeMode,
+        child: Builder(
+          builder: (context) {
+            final isBoldText = MediaQuery.boldTextOf(context);
+            return MaterialApp(
+              darkTheme: AppTheme.dark(isBoldText: isBoldText),
+              home: widget,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              theme: AppTheme.light(isBoldText: isBoldText),
+              themeMode: themeMode,
+            );
+          },
         ),
       ),
     );

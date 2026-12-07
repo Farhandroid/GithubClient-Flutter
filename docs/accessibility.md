@@ -22,7 +22,7 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Se
 | # | Item | WCAG | Status | Evidence | Severity | Fix | PR |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | A1 | Screen announcement on push | 2.4.2, 4.1.2 | **Fixed (034)** | No semantics node has `namesRoute`. Screens have no app bar, so VoiceOver lands on "Back, button" with no screen name and TalkBack announces nothing. **034:** the screen titles name their routes: "People", the profile name ("Loading <login>'s profile" while it loads) and the repository name with its owner. A navigation test checks the route name on each screen, on the way in and back. | Blocker | Mark each screen title as the route name: "People", the profile name, the repository name. | 034 |
-| A2 | Bold Text (iOS) / font weight (Android) | 1.4.4 | Fail | With Bold Text on, `Text` sets `fontWeight: w700`, but every style pins `fontVariations` `wght` to 400 or 600 (`app_typography.dart`, `app_text_styles.dart`). On the simulator the status bar turns bold and the app is pixel-identical. | Major | When `MediaQuery.boldTextOf` is true, `wght` 400 → 600 and 600 → 700; register 700 for both fonts. | 035 |
+| A2 | Bold Text (iOS) / font weight (Android) | 1.4.4 | Fixed (035) | With Bold Text on, `Text` sets `fontWeight: w700`, but every style pins `fontVariations` `wght` to 400 or 600 (`app_typography.dart`, `app_text_styles.dart`). On the simulator the status bar turns bold and the app is pixel-identical. Fixed: `AppTheme.light/dark(isBoldText:)` swaps in `AppTypography.boldTextTheme` and bold `AppTextStyles` when `MediaQuery.boldTextOf` is true; 700 is registered for both fonts. | Major | When `MediaQuery.boldTextOf` is true, `wght` 400 → 600 and 600 → 700; register 700 for both fonts. | 035 |
 | A3 | Non-text contrast of tappable surfaces | 1.4.11 | Partial | Cards on the page are 1.08:1 (Day) and 1.10:1 (Night). What shows each surface is tappable: **user rows**, the arrow chip icon (7.95:1, pass); **SoftIconButton**, its icon (18.5:1, pass); **repo rows**, nothing (divider 1.24:1); **stat card**, not tappable, but looks like the cards that are. | Minor | Repo rows get a trailing chevron like user rows. | 040 |
 
 ### B. Screen reader
@@ -87,7 +87,7 @@ Approved by the owner on 2026-12-05:
 | --- | --- | --- | --- |
 | 033 | `test/033-a11y-test-harness` | This file, the shared guideline test helper (D21), `StateMessage` overflow (C13) | Done (#34) |
 | 034 | `feature/034-screen-announcements` | A1, B4, B5, B8, E2 | In review |
-| 035 | bold text | A2 | Planned |
+| 035 | `feature/035-bold-text` | A2 | In review |
 | 036 | status announcements | B9, B10, B11 | Planned |
 | 037 | integration flow | D22 | Planned |
 | 038 | large-text wrapping | C13b | Planned |

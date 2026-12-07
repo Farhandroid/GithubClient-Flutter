@@ -9,9 +9,15 @@ import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
 import 'package:github_client_flutter/app/theme/app_text_styles.dart';
 import 'package:github_client_flutter/app/theme/app_theme.dart';
+import 'package:github_client_flutter/features/users/data/user_repository_provider.dart';
+import 'package:github_client_flutter/features/users/domain/user.dart';
+import 'package:github_client_flutter/features/users/domain/user_page.dart';
+import 'package:github_client_flutter/features/users/domain/user_repository.dart';
+import 'package:github_client_flutter/features/users/presentation/user_avatar_cache_manager.dart';
 import 'package:github_client_flutter/features/users/presentation/user_list_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/offline_cache_manager.dart';
 import '../../helpers/pending_user_repository.dart';
 import '../../helpers/pump_app.dart';
 
@@ -42,6 +48,84 @@ void main() {
       );
     }
   });
+
+  test('bold text themes use the heavier text styles', () {
+    for (final theme in [
+      AppTheme.light(isBoldText: true),
+      AppTheme.dark(isBoldText: true),
+    ]) {
+      expect(
+        theme.textTheme.bodyLarge?.fontVariations,
+        AppFonts.weight(FontWeight.w600),
+      );
+      expect(
+        theme.textTheme.titleMedium?.fontVariations,
+        AppFonts.weight(FontWeight.w700),
+      );
+      expect(
+        theme.extension<AppTextStyles>()!.monoSmall.fontVariations,
+        AppFonts.weight(FontWeight.w600),
+      );
+    }
+    expect(
+      AppTheme.light().textTheme.bodyLarge?.fontVariations,
+      AppFonts.weight(FontWeight.w400),
+    );
+  });
+
+  testWidgets('App follows Bold Text and draws text heavier', (tester) async {
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+    for (final isBoldText in [false, true]) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(boldText: isBoldText);
+      await tester.pumpWidget(
+        ProviderScope(overrides: [pendingUsersOverride], child: const App()),
+      );
+      await tester.pump(kThemeAnimationDuration);
+
+      final title = tester.widget<RichText>(
+        find.descendant(
+          of: find.text('People'),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(
+        title.text.style?.fontVariations,
+        AppFonts.weight(isBoldText ? FontWeight.w700 : FontWeight.w600),
+      );
+    }
+  });
+
+  testWidgets(
+    'turning Bold Text on keeps the loaded users without refetching',
+    (tester) async {
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final repository = _CountingUserRepository();
+      final app = ProviderScope(
+        overrides: [
+          userRepositoryProvider.overrideWithValue(repository),
+          userAvatarCacheManagerProvider.overrideWithValue(
+            OfflineCacheManager(),
+          ),
+        ],
+        child: const App(),
+      );
+
+      await tester.pumpWidget(app);
+      await tester.pump();
+      expect(find.text('mojombo'), findsOneWidget);
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(boldText: true);
+      await tester.pump(kThemeAnimationDuration);
+
+      expect(find.text('mojombo'), findsOneWidget);
+      expect(repository.fetchCount, 1);
+    },
+  );
 
   testWidgets('pumpApp defaults to the light theme', (tester) async {
     await tester.pumpApp(const SizedBox.shrink());
@@ -125,4 +209,17 @@ void _expectComponentTheme(
     const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
   );
   expect(theme.materialTapTargetSize, MaterialTapTargetSize.padded);
+}
+
+final class _CountingUserRepository implements UserRepository {
+  int fetchCount = 0;
+
+  @override
+  Future<UserPage> getUsers({required int? since}) async {
+    fetchCount++;
+    return const UserPage(
+      users: [User(id: 1, login: 'mojombo', avatarUrl: 'https://a.test/1')],
+      nextSince: null,
+    );
+  }
 }

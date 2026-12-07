@@ -11,14 +11,15 @@ class App extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
+    final isBoldText = MediaQuery.boldTextOf(context);
 
     return MaterialApp.router(
-      darkTheme: AppTheme.dark(),
+      darkTheme: AppTheme.dark(isBoldText: isBoldText),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       onGenerateTitle: (context) => context.l10n.appTitle,
       routerConfig: router,
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: AppTheme.light(),
+      theme: AppTheme.light(isBoldText: isBoldText),
     );
   }
 }
