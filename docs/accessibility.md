@@ -21,7 +21,7 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Se
 
 | # | Item | WCAG | Status | Evidence | Severity | Fix | PR |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| A1 | Screen announcement on push | 2.4.2, 4.1.2 | Fail | No semantics node has `namesRoute`. Screens have no app bar, so VoiceOver lands on "Back, button" with no screen name and TalkBack announces nothing. | Blocker | Mark each screen title as the route name: "People", the profile name, the repository name. | 034 |
+| A1 | Screen announcement on push | 2.4.2, 4.1.2 | **Fixed (034)** | No semantics node has `namesRoute`. Screens have no app bar, so VoiceOver lands on "Back, button" with no screen name and TalkBack announces nothing. **034:** the screen titles name their routes: "People", the profile name ("Loading <login>'s profile" while it loads) and the repository name with its owner. A navigation test checks the route name on each screen, on the way in and back. | Blocker | Mark each screen title as the route name: "People", the profile name, the repository name. | 034 |
 | A2 | Bold Text (iOS) / font weight (Android) | 1.4.4 | Fail | With Bold Text on, `Text` sets `fontWeight: w700`, but every style pins `fontVariations` `wght` to 400 or 600 (`app_typography.dart`, `app_text_styles.dart`). On the simulator the status bar turns bold and the app is pixel-identical. | Major | When `MediaQuery.boldTextOf` is true, `wght` 400 → 600 and 600 → 700; register 700 for both fonts. | 035 |
 | A3 | Non-text contrast of tappable surfaces | 1.4.11 | Partial | Cards on the page are 1.08:1 (Day) and 1.10:1 (Night). What shows each surface is tappable: **user rows**, the arrow chip icon (7.95:1, pass); **SoftIconButton**, its icon (18.5:1, pass); **repo rows**, nothing (divider 1.24:1); **stat card**, not tappable, but looks like the cards that are. | Minor | Repo rows get a trailing chevron like user rows. | 040 |
 
@@ -29,11 +29,11 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Se
 
 | # | Item | WCAG | Status | Evidence | Severity | Fix | PR |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| B4 | Swipe walk and focus order | 1.3.2, 2.4.3 | Device check | TalkBack tree. **List:** "Good evening", "People", "All users", "mojombo, opens profile, Button", …. **Profile:** "Back", "Avatar of mojombo", "Tom Preston-Werner", "@mojombo", "25,187 followers", "11 following", "66 repositories", "Repositories", the repository rows, the end of the list. **Repository:** "Back", "god", "mojombo", "Open in browser", "Reload", then GitHub's page. | — | Covered by the items below. | 034 |
-| B5 | One focus stop per row; decorative items excluded | 1.1.1, 1.3.1 | Partial | Rows are one node each; icons, dividers, skeleton bones and the backdrop are excluded. The profile avatar reads "Avatar of mojombo" plus the fallback letter ("M") while the image loads or fails. | Minor | Profile avatar becomes decorative (excluded from semantics). | 034 |
+| B4 | Swipe walk and focus order | 1.3.2, 2.4.3 | Device check | TalkBack tree. **List:** "Good evening", "People", "All users", "mojombo, opens profile, Button", …. **Profile:** "Back", "Avatar of mojombo", "Tom Preston-Werner", "@mojombo", "25,187 followers", "11 following", "66 repositories", "Repositories", the repository rows, the end of the list. **Repository:** "Back", "god", "mojombo", "Open in browser", "Reload", then GitHub's page. **034:** the profile avatar is no longer a stop, and the repository name and owner are one heading. | — | Covered by the items below. | 034 |
+| B5 | One focus stop per row; decorative items excluded | 1.1.1, 1.3.1 | **Fixed (034)** | Rows are one node each; icons, dividers, skeleton bones and the backdrop are excluded. The profile avatar reads "Avatar of mojombo" plus the fallback letter ("M") while the image loads or fails. **034:** the profile avatar is decorative (excluded from semantics). | Minor | Profile avatar becomes decorative (excluded from semantics). | 034 |
 | B6 | Numbers read in full | 1.3.1 | Partial | Stats read "25,187 followers" (pass). Stars read "3254 stars", with no grouping, because the plural has no `decimalPattern`. There is no separate language dot (pass). | Minor | Add `format: decimalPattern` to `stars` in the `repoCard*` strings. | 039 |
 | B7 | Headings | 1.3.1, 2.4.6 | Pass | "People", "All users", the profile name, "Repositories" and the repository name are headings. | — | — | — |
-| B8 | Focus after navigation and after back | 2.4.3 | Device check | Focus after a push depends on A1. Flutter does not return screen reader focus to the opened row after back; it likely starts at the top. Scroll position is kept. | Minor | Fix A1, then check on a device. Returning focus to the row has no reliable Flutter API. | 034 |
+| B8 | Focus after navigation and after back | 2.4.3 | Partial (034) | Focus after a push depends on A1. Flutter does not return screen reader focus to the opened row after back; it likely starts at the top. Scroll position is kept. **034:** after back, the revealed screen names its route again, so TalkBack announces it. Focus returning to the opened row still needs a device check. | Minor | Fix A1, then check on a device. Returning focus to the row has no reliable Flutter API. | 034 |
 | B9 | Loading, errors and state changes announced once | 4.1.3 | Fail | Only the error message is a live region. Not announced: rate limit, empty, not found, loading more, the next-page error, and a reload (the progress bar has no semantics). Skeletons expose one "Loading" label with the bones excluded (pass). | Major | Announce each state once when it appears; label the reload progress bar. | 036 |
 | B10 | Rate-limit countdown is not spoken every tick | 2.2.2, 4.1.3 | Pass | The countdown updates once a minute and is not a live region. A live region on that text would re-announce every minute on Android, so B9 must announce once instead. | — | Keep it this way in B9. | 036 |
 | B11 | Repository skeleton hides the page from screen readers | 1.3.2, 4.1.2 | Fail | While the skeleton is up, the web view is still in the semantics tree next to "Loading". The skeleton's `ColoredBox` blocks taps, including during its 200 ms fade. | Minor | Exclude the web view from semantics while the skeleton shows; stop blocking taps once the page has finished. | 036 |
@@ -65,7 +65,7 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Se
 | # | Item | WCAG | Status | Evidence | Severity | Fix | PR |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | E1 | App name | 3.2.4 | Fail | The Android label is `github_client_flutter` (TalkBack reads the underscores) and the iOS display name is "Github Client Flutter"; inside the app it is "GitHub Client". | Minor | "GitHub Client" everywhere. | 039 |
-| E2 | Repository heading order | 2.4.3 | Device check | In the widget test the owner is read before the repository name; on the Android emulator the order is right. | Minor | One heading node for the name and owner. | 034 |
+| E2 | Repository heading order | 2.4.3 | **Fixed (034)** | In the widget test the owner is read before the repository name; on the Android emulator the order is right. **034:** the name and owner are one heading node, so the order no longer depends on layout. | Minor | One heading node for the name and owner. | 034 |
 | E3 | Repository row label | 1.3.1 | Fail | The label skips the visible "Updated …" and reads doubled punctuation ("parser.,"). | Minor | Add the update time; drop a trailing period from the description. | 039 |
 | E4 | Language of the content | 3.1.1 | Device check | The app is English only. A phone set to Japanese may read it with a Japanese voice. | Minor | Check on a device; mark the content as English if needed. | 039 |
 
@@ -85,8 +85,8 @@ Approved by the owner on 2026-12-05:
 
 | PR | Branch | Items | Status |
 | --- | --- | --- | --- |
-| 033 | `test/033-a11y-test-harness` | This file, the shared guideline test helper (D21), `StateMessage` overflow (C13) | In review |
-| 034 | screen announcements | A1, B4, B5, B8, E2 | Planned |
+| 033 | `test/033-a11y-test-harness` | This file, the shared guideline test helper (D21), `StateMessage` overflow (C13) | Done (#34) |
+| 034 | `feature/034-screen-announcements` | A1, B4, B5, B8, E2 | In review |
 | 035 | bold text | A2 | Planned |
 | 036 | status announcements | B9, B10, B11 | Planned |
 | 037 | integration flow | D22 | Planned |

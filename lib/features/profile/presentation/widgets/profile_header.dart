@@ -31,9 +31,11 @@ final class ProfileHeader extends StatelessWidget {
         children: [
           _RingedAvatar(profile: profile),
           const SizedBox(height: AppSpacing.xl),
-          // The screen has no app bar, so the name is its top heading.
+          // The screen has no app bar, so the name is its top heading and
+          // the name screen readers announce for the route.
           Semantics(
             header: true,
+            namesRoute: true,
             child: Text(
               title,
               maxLines: 1,
@@ -88,8 +90,7 @@ final class _RingedAvatar extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSizes.avatarRing),
-        child: Semantics(
-          label: context.l10n.profileAvatarSemantics(profile.login),
+        child: ExcludeSemantics(
           child: UserAvatar(
             imageUrl: profile.avatarUrl,
             login: profile.login,

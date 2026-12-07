@@ -54,7 +54,7 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   error: (error, _) =>
                       _ProfileError(login: login, error: error),
-                  loading: () => const ProfileSkeleton(),
+                  loading: () => ProfileSkeleton(login: login),
                 ),
               ),
             ],

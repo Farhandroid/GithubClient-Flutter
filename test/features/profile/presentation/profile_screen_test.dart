@@ -114,7 +114,10 @@ void main() {
 
     await pumpScreen(tester);
 
-    expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+    expect(
+      tester.getSemantics(find.byType(ProfileSkeleton)),
+      isSemantics(label: l10n.profileLoading('mojombo'), namesRoute: true),
+    );
     expect(find.byType(ProfileHeader), findsNothing);
   });
 
@@ -600,7 +603,10 @@ void main() {
         await pumpScreen(tester, themeMode: themeMode, size: size);
         expect(find.byType(ProfileSkeleton), findsOneWidget);
         expect(find.byType(Shimmer), findsOneWidget);
-        expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(l10n.profileLoading('mojombo')),
+          findsOneWidget,
+        );
         expect(find.byType(ProfileHeader), findsNothing);
         final avatarBone = find.byWidgetPredicate(
           (widget) =>
@@ -671,7 +677,10 @@ void main() {
     expect(tester.binding.transientCallbackCount, 0);
     expect(find.byType(ShaderMask), findsNothing);
     expect(find.byType(ProfileSkeleton), findsOneWidget);
-    expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(l10n.profileLoading('mojombo')),
+      findsOneWidget,
+    );
     await tester.pump(const Duration(seconds: 2));
     expect(tester.takeException(), isNull);
   });
@@ -690,7 +699,10 @@ void main() {
     testAccessibilityGuidelines('loading', (tester, themeMode) async {
       stubDetails(() => Completer<ProfileDetails>().future);
       await pumpState(tester, themeMode);
-      expect(find.bySemanticsLabel(l10n.commonLoading), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(l10n.profileLoading('mojombo')),
+        findsOneWidget,
+      );
     });
 
     testAccessibilityGuidelines('loaded', (tester, themeMode) async {
