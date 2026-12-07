@@ -42,7 +42,8 @@ void main() {
     expect(find.text(l10n.repoCardUpdatedDays(4)), findsOneWidget);
     expect(
       find.bySemanticsLabel(
-        l10n.repoCardSemantics('god', 'Process monitoring.', 2200, 'Ruby'),
+        'god, Process monitoring, 2,200 stars, written in Ruby. '
+        'Updated 4 days ago. Opens repository.',
       ),
       findsOneWidget,
     );
@@ -109,12 +110,9 @@ void main() {
       tester.getSemantics(find.byType(RepoCard)),
       isSemantics(
         isButton: false,
-        label: l10n.repoCardReadOnlySemantics(
-          'god',
-          'Process monitoring.',
-          2200,
-          'Ruby',
-        ),
+        label:
+            'god, Process monitoring, 2,200 stars, written in Ruby. '
+            'Updated 4 days ago.',
       ),
     );
     expect(tester.widget<InkWell>(find.byType(InkWell)).onTap, isNull);
@@ -133,12 +131,9 @@ void main() {
       tester.getSemantics(find.byType(RepoCard)),
       isSemantics(
         isButton: true,
-        label: l10n.repoCardSemantics(
-          'god',
-          'Process monitoring.',
-          2200,
-          'Ruby',
-        ),
+        label:
+            'god, Process monitoring, 2,200 stars, written in Ruby. '
+            'Updated 4 days ago. Opens repository.',
       ),
     );
     await tester.tap(find.byType(RepoCard));
@@ -168,7 +163,9 @@ void main() {
     expect(find.text('grit'), findsOneWidget);
     expect(find.text('Ruby'), findsNothing);
     expect(
-      find.bySemanticsLabel(l10n.repoCardSemanticsNameOnly('grit', 1)),
+      find.bySemanticsLabel(
+        'grit, 1 star. Updated just now. Opens repository.',
+      ),
       findsOneWidget,
     );
   });
@@ -197,11 +194,67 @@ void main() {
 
     expect(
       find.bySemanticsLabel(
-        l10n.repoCardSemanticsNoLanguage('docs', 'Notes.', 3),
+        'docs, Notes, 3 stars. Updated just now. Opens repository.',
       ),
       findsOneWidget,
     );
   });
+
+  for (final (description, language, isTappable, label) in [
+    (
+      'A parser...',
+      null,
+      false,
+      'docs, A parser, 3,254 stars. Updated just now.',
+    ),
+    (
+      null,
+      'Ruby',
+      false,
+      'docs, 3,254 stars, written in Ruby. Updated just now.',
+    ),
+    ('...', null, false, 'docs, 3,254 stars. Updated just now.'),
+    (
+      ' Notes. ',
+      'Ruby',
+      true,
+      'docs, Notes, 3,254 stars, written in Ruby. Updated just now. '
+          'Opens repository.',
+    ),
+    (
+      null,
+      'Ruby',
+      true,
+      'docs, 3,254 stars, written in Ruby. Updated just now. '
+          'Opens repository.',
+    ),
+  ]) {
+    testWidgets('reads "$label"', (tester) async {
+      await tester.pumpApp(
+        Scaffold(
+          body: RepoCard(
+            onTap: isTappable ? () {} : null,
+            repository: Repository(
+              id: 5,
+              name: 'docs',
+              description: description,
+              language: language,
+              stars: 3254,
+              updatedAt: now,
+              isFork: false,
+              htmlUrl: 'https://github.com/mojombo/docs',
+            ),
+          ),
+        ),
+        overrides: overrides,
+      );
+
+      expect(
+        tester.getSemantics(find.byType(RepoCard)),
+        isSemantics(label: label, isButton: isTappable),
+      );
+    });
+  }
 
   testWidgets('draws a divider only when asked', (tester) async {
     await tester.pumpApp(
