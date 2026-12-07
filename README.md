@@ -125,7 +125,7 @@ Fresh local runs on this branch:
 
 CI (`.github/workflows/ci.yml`) runs on every pull request and on every push to `develop`. The Flutter job generates localizations and code, then runs `dart format --set-exit-if-changed`, `flutter analyze`, and `flutter test --coverage`, and writes the coverage summary. The BFF job runs `npm run lint`, `npm run typecheck`, and `npm test`. The workflow permission is `contents: read`. It has no AWS credentials.
 
-The integration workflow (`.github/workflows/integration.yml`) runs `flutter test integration_test` on every pull request on an Android emulator (ubuntu) and an iPhone simulator (macOS). Its permission is `contents: read`, and it is not a required check.
+The integration workflow (`.github/workflows/integration.yml`) runs `flutter test integration_test` on every pull request on an Android emulator (ubuntu) and an iPhone simulator (macOS). Its permission is `contents: read`, and it is not a required check. The iOS job stops each test attempt after 12 minutes, runs the test a second time if the first attempt fails or is stopped, and times out after 35 minutes.
 
 The layout, color, type, and accessibility rules are in [docs/design_system.md](docs/design_system.md).
 
@@ -139,6 +139,7 @@ The layout, color, type, and accessibility rules are in [docs/design_system.md](
 - The Lambda role is only `ssm:GetParameter` on one parameter.
 - Deploys use the AWS CLI profile `github-client`, which is an IAM Identity Center SSO session (short-lived credentials). This repo and GitHub Actions do not contain AWS access keys.
 - `.gitignore` ignores `.env*`, `env/*.json`, `key.properties`, `*.jks`, `*.keystore`, `*.p12`, and `*.mobileprovision`.
+- Third-party actions are pinned to commit SHAs, with the version as a comment. Dependabot (`.github/dependabot.yml`) opens one pull request each week that updates every action with a new release.
 
 ## How it was built
 
