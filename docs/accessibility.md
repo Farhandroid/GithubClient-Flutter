@@ -15,13 +15,13 @@ Audited on `develop` at `1a5b8d5` (after PR #33), on 2026-12-05:
 
 VoiceOver itself could not be driven during the audit, so items marked "device check" still need a person with VoiceOver on. Screenshots and dumps are kept outside the repository.
 
-Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Severity: blocker, major, minor.
+Status: **Fail**, **Partial**, **Pass**, **Device check**, **Needs device check** (passes in code, still to confirm on a device), or **Fixed (PR)**. Severity: blocker, major, minor.
 
 ### A. Known issues
 
 | # | Item | WCAG | Status | Evidence | Severity | Fix | PR |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| A1 | Screen announcement on push | 2.4.2, 4.1.2 | **Fixed (034)** | No semantics node has `namesRoute`. Screens have no app bar, so VoiceOver lands on "Back, button" with no screen name and TalkBack announces nothing. **034:** the screen titles name their routes: "People", the profile name ("Loading <login>'s profile" while it loads) and the repository name with its owner. A navigation test checks the route name on each screen, on the way in and back. | Blocker | Mark each screen title as the route name: "People", the profile name, the repository name. | 034 |
+| A1 | Screen announcement on push | 2.4.2, 4.1.2 | **Fixed (034, 041)** | No semantics node has `namesRoute`. Screens have no app bar, so VoiceOver lands on "Back, button" with no screen name and TalkBack announces nothing. **034:** the screen titles name their routes: "People", the profile name ("Loading <login>'s profile" while it loads) and the repository name with its owner. A navigation test checks the route name on each screen, on the way in and back. **041:** the profile's error, not-found and rate-limit states had no route name; they now name it "<login>'s profile" (`profileScreenName`) without changing what is shown. Every state of every screen is tested to have exactly one route name (§4). | Blocker | Mark each screen title as the route name: "People", the profile name, the repository name. | 034, 041 |
 | A2 | Bold Text (iOS) / font weight (Android) | 1.4.4 | Fixed (035) | With Bold Text on, `Text` sets `fontWeight: w700`, but every style pins `fontVariations` `wght` to 400 or 600 (`app_typography.dart`, `app_text_styles.dart`). On the simulator the status bar turns bold and the app is pixel-identical. Fixed: `AppTheme.light/dark(isBoldText:)` swaps in `AppTypography.boldTextTheme` and bold `AppTextStyles` when `MediaQuery.boldTextOf` is true; 700 is registered for both fonts. | Major | When `MediaQuery.boldTextOf` is true, `wght` 400 → 600 and 600 → 700; register 700 for both fonts. | 035 |
 | A3 | Non-text contrast of tappable surfaces | 1.4.11 | Fixed (040) | Cards on the page are 1.08:1 (Day) and 1.10:1 (Night). What shows each surface is tappable: **user rows**, the arrow chip icon (7.95:1, pass); **SoftIconButton**, its icon (18.5:1, pass); **repo rows**, nothing (divider 1.24:1); **stat card**, not tappable, but looks like the cards that are. Fixed: repository rows end with the same `RowArrow` as user rows. | Minor | Repo rows get a trailing chevron like user rows. | 040 |
 
@@ -58,7 +58,7 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Se
 | # | Item | Status | Evidence | Severity | Fix | PR |
 | --- | --- | --- | --- | --- | --- | --- |
 | D21 | Guideline tests on every screen and state | **Fixed (033)** | Each screen checked only its loaded state, in Day, on one phone, at 100% text, though design system §11 asked for more. | Major | Shared helper (§4) on every state of every screen. | 033 |
-| D22 | End-to-end flow | Fixed (037) | No `integration_test`. Fixed: `integration_test/app_flow_test.dart`, run by `.github/workflows/integration.yml` on every pull request; text contrast stays in the matrix (§4). | Major | One test walks list → profile → repository → back against fake repositories and a fake web view, checking the guidelines and the route name on each screen. CI runs it on an Android emulator (ubuntu) and an iOS simulator (macOS) for every PR into develop, not as a required check yet. | 037 |
+| D22 | On-device integration test | Fixed (037) | No `integration_test`. Fixed: `integration_test/app_flow_test.dart`, run by `.github/workflows/integration.yml` on every pull request; text contrast stays in the matrix (§4). It covers the app's screens and navigation with fake repositories and a fake web view; the live BFF is not part of it. | Major | One test walks list → profile → repository → back against fake repositories and a fake web view, checking the guidelines and the route name on each screen. CI runs it on an Android emulator (ubuntu) and an iOS simulator (macOS) for every pull request, not as a required check yet. | 037 |
 
 ### E. Also found
 
@@ -67,7 +67,7 @@ Status: **Fail**, **Partial**, **Pass**, **Device check**, or **Fixed (PR)**. Se
 | E1 | App name | 3.2.4 | Fixed (039) | The Android label is `github_client_flutter` (TalkBack reads the underscores) and the iOS display name is "Github Client Flutter"; inside the app it is "GitHub Client". Fixed: "GitHub Client" as the Android label and the iOS display and bundle name. | Minor | "GitHub Client" everywhere. | 039 |
 | E2 | Repository heading order | 2.4.3 | **Fixed (034)** | In the widget test the owner is read before the repository name; on the Android emulator the order is right. **034:** the name and owner are one heading node, so the order no longer depends on layout. | Minor | One heading node for the name and owner. | 034 |
 | E3 | Repository row label | 1.3.1 | Fixed (039) | The label skips the visible "Updated …" and reads doubled punctuation ("parser.,"). Fixed: the label ends with the visible update line and drops the description's final period. | Minor | Add the update time; drop a trailing period from the description. | 039 |
-| E4 | Language of the content | 3.1.1 | Pass (039) | The app is English only. A phone set to Japanese may read it with a Japanese voice. Checked in Flutter's source: the app-level `Localizations` reports the resolved app locale (`en`) with `setApplicationLocale`, and both platform bridges use it as the default language of every node, so screen readers use an English voice on a phone set to Japanese. Still worth a device check. | Minor | Check on a device; mark the content as English if needed. | 039 |
+| E4 | Language of the content | 3.1.1 | Needs device check | The app is English only. A phone set to Japanese may read it with a Japanese voice. Checked in Flutter's source: the app-level `Localizations` reports the resolved app locale (`en`) with `setApplicationLocale`, and both platform bridges use it as the default language of every node, so screen readers should use an English voice on a phone set to Japanese. This is from the source only, not seen on a device. | Minor | On an iPhone and an Android phone with the system language set to Japanese, turn on VoiceOver or TalkBack and swipe through the user list, a profile and a repository. Pass if every English label ("People", "Try again", "25,187 followers") is read by an English voice; fail if a Japanese voice reads it with Japanese pronunciation. If it fails, mark the content as English with `Semantics(localeForSubtree: Locale('en'))` around the app. | 039, 041 |
 
 ## 2. Decisions
 
@@ -80,6 +80,7 @@ Approved by the owner on 2026-12-05:
 - **App name:** "GitHub Client" everywhere (Android label, iOS display name).
 - **Copy:** new strings are drafted in PR 039 and reviewed there.
 - **Integration test:** `integration_test`, run in CI on an Android emulator (ubuntu) and an iOS simulator (macOS) for every pull request (§4). Not a required check yet.
+- **Route names** (2026-12-06): a profile that fails to load names its route "<login>'s profile" (`profileScreenName`).
 
 ## 3. Plan
 
@@ -92,7 +93,8 @@ Approved by the owner on 2026-12-05:
 | 037 | `test/037-integration-flow` | D22 | In review (#38) |
 | 038 | `feature/038-large-text-wrapping` | C13b | In review (#39) |
 | 039 | `fix/039-a11y-copy` | C14, B6, E1, E3, E4 | In review (#40) |
-| 040 | `feature/040-focus-indicator` | C20, A3, C16 | In review |
+| 040 | `feature/040-focus-indicator` | C20, A3, C16 | In review (#41) |
+| 041 | `fix/041-a11y-review-fixes` | A1, E4, D22 | In review |
 | Later, optional | reduce motion | C18 | — |
 | Later | high-contrast theme | C19 | Not now |
 
@@ -115,6 +117,7 @@ testAccessibilityGuidelines('rate limit', (tester, themeMode) async {
 - The variant sets the window and the platform text settings (`textScaleFactorTestValue`, `accessibilityFeaturesTestValue`) and resets them after the test, so screens read them through `MediaQuery` as they do on a device.
 - **States covered:** user list (loading, loaded, loading more, next-page error, next-page rate limit, error, empty, rate limit), profile (loading, loaded, no repositories, error, not found, rate limit), repository (first load, loaded, reloading, error, invalid path).
 - A new screen or state adds a `testAccessibilityGuidelines` call in its screen test.
+- Each state also gets one test per window that exactly one semantics node names the route (`expectNamesRouteOnce`), so no state opens without a screen name or with two.
 - Each state also asserts that it reached that state (for example the error text is shown), so a stub that lands on another state fails instead of checking the wrong screen.
 - The guidelines check what is on screen. States whose content starts below the fold scroll to it first (the user list's next-page states); other content below the fold is covered at sizes where it fits.
 
@@ -122,7 +125,9 @@ testAccessibilityGuidelines('rate limit', (tester, themeMode) async {
 
 Widget tests assert semantics directly where the guidelines cannot: labels (`find.bySemanticsLabel`), headings, live regions and enabled state (`isSemantics(...)`), and that decorative widgets are excluded.
 
-### End-to-end flow (on a device)
+### On-device integration test
+
+It checks the app's screens and navigation on a real emulator or simulator; it uses fake repositories and a fake web view, so the live BFF is not part of it.
 
 `integration_test/app_flow_test.dart` runs the real app on an Android emulator or iOS simulator with fake repositories and a fake web view (no network). It walks list → profile → repository → back to profile → back to list and checks, on each screen:
 

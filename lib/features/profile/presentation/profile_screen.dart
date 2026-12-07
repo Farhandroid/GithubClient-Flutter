@@ -52,8 +52,14 @@ class ProfileScreen extends ConsumerWidget {
                     repositories: value.repositories,
                     mayHaveMoreRepositories: value.mayHaveMoreRepositories,
                   ),
-                  error: (error, _) =>
-                      _ProfileError(login: login, error: error),
+                  // The profile name is unknown here, so the login names
+                  // the route without adding anything visible.
+                  error: (error, _) => Semantics(
+                    label: context.l10n.profileScreenName(login),
+                    namesRoute: true,
+                    explicitChildNodes: true,
+                    child: _ProfileError(login: login, error: error),
+                  ),
                   loading: () => ProfileSkeleton(login: login),
                 ),
               ),

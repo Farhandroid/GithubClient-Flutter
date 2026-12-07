@@ -121,6 +121,40 @@ void main() {
     expect(find.byType(ProfileHeader), findsNothing);
   });
 
+  group('names the route with the login when the profile fails', () {
+    final failures = <String, ApiFailure>{
+      'error': const NetworkFailure(),
+      'not found': const NotFoundFailure(),
+      'rate limit': RateLimitedFailure(
+        DateTime.now().add(const Duration(minutes: 5)),
+      ),
+    };
+    for (final MapEntry(key: state, value: failure) in failures.entries) {
+      testWidgets(state, (tester) async {
+        when(() => repository.getProfileDetails(any()))
+            .thenAnswer((_) => Future.error(failure));
+
+        await pumpScreen(tester);
+        await tester.pump();
+
+        expect(
+          find.semantics.byLabel(l10n.profileScreenName('mojombo')),
+          findsOne,
+        );
+        expect(
+          tester.getSemantics(
+            find.bySemanticsLabel(l10n.profileScreenName('mojombo')),
+          ),
+          isSemantics(
+            label: l10n.profileScreenName('mojombo'),
+            namesRoute: true,
+          ),
+        );
+        expect(find.text(l10n.profileScreenName('mojombo')), findsNothing);
+      });
+    }
+  });
+
   testWidgets('shows the profile and the repositories', (tester) async {
     stubSuccess();
 

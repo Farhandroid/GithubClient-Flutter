@@ -441,6 +441,8 @@ Rules:
   "@commonTryAgain": {"description": "Retry button on error states."},
   "profileLoading": "Loading {login}'s profile",
   "@profileLoading": {"description": "Screen reader label of the profile loading skeleton. It is also the name announced when the profile opens.", "placeholders": {"login": {"type": "String"}}},
+  "profileScreenName": "{login}'s profile",
+  "@profileScreenName": {"description": "Name screen readers announce for the profile screen when it shows an error, not found or rate limit, so the screen is named before the profile loads.", "placeholders": {"login": {"type": "String"}}},
   "commonLoading": "Loading",
   "@commonLoading": {"description": "Announced once to screen readers while content loads."},
   "repoCardUpdatedJustNow": "Updated just now",
@@ -496,9 +498,9 @@ Material icons, `_rounded` variants only (`Icons.star_rounded`, not `Icons.star`
 - **Localization test helper:** a `pumpApp` extension in `test/helpers/` wraps every widget test in a `MaterialApp` with `AppLocalizations.localizationsDelegates`, `supportedLocales` and the app theme. Tests find text through `AppLocalizations`, not hardcoded literals.
 - **ARB test:** every key in `app_en.arb` has an `@key` entry with a non-empty `description`.
 - **Widget tests for every screen and component:** pump in light and dark, in portrait and landscape, and at `TextScaler.linear(2.0)`. Assert no overflow (`tester.takeException()` is null) and run `meetsGuideline(androidTapTargetGuideline)`, `meetsGuideline(iOSTapTargetGuideline)`, `meetsGuideline(labeledTapTargetGuideline)` and `meetsGuideline(textContrastGuideline)`.
-- **Accessibility matrix for every screen state:** each loading, loaded, empty, error and rate-limit state calls `testAccessibilityGuidelines` (`test/helpers/accessibility_guidelines.dart`), which runs the overflow check and the four guidelines in both themes, the five test sizes (§7), 100%, 200% and 310% text, and Bold Text (§12).
+- **Accessibility matrix for every screen state:** each loading, loaded, empty, error and rate-limit state calls `testAccessibilityGuidelines` (`test/helpers/accessibility_guidelines.dart`), which runs the overflow check and the four guidelines in both themes, the five test sizes (§7), 100%, 200% and 310% text, and Bold Text (§12), and checks at each test size that exactly one node names the route.
 - **Rotation test:** changing the test view size does not call the repository again.
-- **Integration test:** `integration_test/app_flow_test.dart` walks list → profile → repository → back on a device with fake repositories and a fake web view, checking each screen's route name and the tap target and label guidelines (`docs/accessibility.md` §4).
+- **On-device integration test:** `integration_test/app_flow_test.dart` covers the screens and navigation on an emulator or simulator, without the live BFF. It walks list → profile → repository → back on a device with fake repositories and a fake web view, checking each screen's route name and the tap target and label guidelines (`docs/accessibility.md` §4).
 - **Shimmer:** the animation runs and is disposed with the widget, it is static when animations are disabled, and tests never use pumpAndSettle while a shimmer is visible.
 - **Golden tests (optional, ask first):** they catch visual regressions, but they are fragile across platforms and Flutter versions.
 
@@ -507,7 +509,7 @@ Material icons, `_rounded` variants only (`Icons.star_rounded`, not `Icons.star`
 The app targets WCAG 2.2 AA. `docs/accessibility.md` holds the audit, the approved decisions, the fix plan and how accessibility is tested; a PR that changes accessibility updates it.
 
 - Every screen state passes the accessibility matrix (§11): no overflow, tap targets, labels and text contrast, in both themes, at 100%, 200% and 310% text (310% is the largest iOS size), and with Bold Text.
-- Every screen names its route (`Semantics(namesRoute: true)`) with its visible title, so TalkBack announces it when it opens and when you come back to it. Screens have no app bar, so the title heading carries it.
+- Every screen names its route (`Semantics(namesRoute: true)`) with its visible title, so TalkBack announces it when it opens and when you come back to it. Screens have no app bar, so the title heading carries it. While the profile name is unknown, the profile names its route without changing what is shown: `profileLoading` while it loads, `profileScreenName` ("<login>'s profile") on an error, not-found or rate-limit state. Every screen state has exactly one route name.
 - Screen readers get one node per row or card with one label, headings for screen titles and sections, full numbers instead of compact ones, and no decorative items (§8, §10).
 - Bold Text (iOS) and the bold font setting (Android) make every style one weight step heavier (§4). Widgets keep taking styles from the theme, so they follow it without changes.
 - **Keyboard focus** is always visible: every tappable card and row draws a 2 dp `primary` `FocusRing` (§8), because the 12% ink focus overlay is only about 1.3:1.
