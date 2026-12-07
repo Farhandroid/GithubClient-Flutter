@@ -99,6 +99,7 @@ Dev dependencies:
 
 - `build_runner`, `riverpod_generator`, `freezed`, and `json_serializable`: generate the Riverpod, Freezed, and JSON code.
 - `flutter_test`: widget and unit tests.
+- `integration_test` (Flutter SDK): the end-to-end flow on an emulator or simulator.
 - `mocktail`: test doubles.
 - `fake_async`: tests that move the clock, including the rate-limit countdown.
 - `very_good_analysis`: the lint rules included from `analysis_options.yaml`.
@@ -123,6 +124,8 @@ Fresh local runs on this branch:
 `analysis_options.yaml` includes `package:very_good_analysis/analysis_options.yaml`.
 
 CI (`.github/workflows/ci.yml`) runs on every pull request and on every push to `develop`. The Flutter job generates localizations and code, then runs `dart format --set-exit-if-changed`, `flutter analyze`, and `flutter test --coverage`, and writes the coverage summary. The BFF job runs `npm run lint`, `npm run typecheck`, and `npm test`. The workflow permission is `contents: read`. It has no AWS credentials.
+
+The integration workflow (`.github/workflows/integration.yml`) runs `flutter test integration_test` on every pull request on an Android emulator (ubuntu) and an iPhone simulator (macOS). Its permission is `contents: read`, and it is not a required check.
 
 The layout, color, type, and accessibility rules are in [docs/design_system.md](docs/design_system.md).
 
