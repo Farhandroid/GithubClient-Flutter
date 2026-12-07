@@ -3,6 +3,7 @@ import 'package:github_client_flutter/app/theme/app_radius.dart';
 import 'package:github_client_flutter/app/theme/app_shadows.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
+import 'package:github_client_flutter/app/theme/app_text_lines.dart';
 import 'package:github_client_flutter/app/theme/app_text_styles.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
 import 'package:github_client_flutter/core/format/compact_count.dart';
@@ -24,6 +25,7 @@ final class ProfileHeader extends StatelessWidget {
     final name = profile.name;
     final bio = profile.bio;
     final title = name == null || name.isEmpty ? profile.login : name;
+    final textScaler = MediaQuery.textScalerOf(context);
 
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -38,7 +40,7 @@ final class ProfileHeader extends StatelessWidget {
             namesRoute: true,
             child: Text(
               title,
-              maxLines: 1,
+              maxLines: AppTextLines.name(textScaler),
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: theme.textTheme.headlineMedium?.copyWith(
@@ -49,7 +51,7 @@ final class ProfileHeader extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(
             '@${profile.login}',
-            maxLines: 1,
+            maxLines: AppTextLines.name(textScaler),
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: theme.extension<AppTextStyles>()?.monoSmall,
@@ -58,8 +60,8 @@ final class ProfileHeader extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             Text(
               bio,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
+              maxLines: AppTextLines.longText(textScaler),
+              overflow: AppTextLines.longTextOverflow(textScaler),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: theme.colorScheme.onSurface,

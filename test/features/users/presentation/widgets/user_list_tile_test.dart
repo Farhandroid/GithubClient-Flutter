@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/offline_cache_manager.dart';
 import '../../../../helpers/pump_app.dart';
+import '../../../../helpers/rendered_text.dart';
 
 void main() {
   const user = User(
@@ -140,31 +141,35 @@ void main() {
     });
   }
 
-  testWidgets('a long login ends with an ellipsis at 200% text', (
-    tester,
-  ) async {
-    tester.view
-      ..physicalSize = const Size(320, 480)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    const longUser = User(
-      id: 18,
-      login: 'wayneeseguin-with-a-very-long-login',
-      avatarUrl: 'https://example.com/18',
-    );
+  for (final (textScale, lines) in [(1.0, 1), (2.0, 2)]) {
+    final percent = (textScale * 100).round();
+    testWidgets('a long login takes $lines line(s) at $percent% text', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(320, 480)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      const longUser = User(
+        id: 18,
+        login: 'wayneeseguin-with-a-very-long-login',
+        avatarUrl: 'https://example.com/18',
+      );
 
-    await tester.pumpApp(
-      Scaffold(
-        body: UserListTile(user: longUser, onTap: () {}),
-      ),
-      overrides: overrides,
-    );
+      await tester.pumpApp(
+        Scaffold(
+          body: UserListTile(user: longUser, onTap: () {}),
+        ),
+        overrides: overrides,
+      );
 
-    final text = tester.widget<Text>(find.text(longUser.login));
-    expect(text.maxLines, 1);
-    expect(text.overflow, TextOverflow.ellipsis);
-    expect(tester.takeException(), isNull);
-  });
+      final login = find.text(longUser.login);
+      expect(renderedLineCount(tester, login), lines);
+      expect(renderedParagraph(tester, login).maxLines, lines);
+      expect(renderedParagraph(tester, login).overflow, TextOverflow.ellipsis);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

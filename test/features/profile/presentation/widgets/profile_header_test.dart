@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../helpers/offline_cache_manager.dart';
 import '../../../../helpers/pump_app.dart';
+import '../../../../helpers/rendered_text.dart';
 
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
@@ -43,6 +44,59 @@ void main() {
     expect(find.bySemanticsLabel(l10n.profileFollowers(24000)), findsOneWidget);
     expect(find.text('M'), findsOneWidget);
   });
+
+  for (final (textScale, nameLines, bioLines) in [
+    (1.0, 1, 3),
+    (2.0, 2, null),
+  ]) {
+    final percent = (textScale * 100).round();
+    testWidgets('at $percent% text the name takes up to $nameLines line(s) '
+        'and the bio up to ${bioLines ?? 'any number of'} lines', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(360, 640)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      const longProfile = UserProfile(
+        login: 'mojombo-with-a-very-long-login-name',
+        name: 'Tom Preston-Werner of the Very Long Display Name Family',
+        avatarUrl: 'https://example.com/1',
+        bio:
+            'GitHub cofounder and maker of many open source tools, '
+            'from Jekyll to TOML. Author of Semantic Versioning, and a '
+            'long time writer about software, open source and building '
+            'teams that ship. Lives in California with too many books.',
+        followers: 1,
+        following: 1,
+        publicRepos: 1,
+      );
+
+      await tester.pumpApp(
+        const Scaffold(
+          body: SingleChildScrollView(
+            child: ProfileHeader(profile: longProfile),
+          ),
+        ),
+        overrides: overrides,
+      );
+
+      final name = find.text(longProfile.name!);
+      final login = find.text('@${longProfile.login}');
+      final bio = find.text(longProfile.bio!);
+      expect(renderedParagraph(tester, name).maxLines, nameLines);
+      expect(renderedLineCount(tester, name), nameLines);
+      expect(renderedParagraph(tester, login).maxLines, nameLines);
+      expect(renderedParagraph(tester, bio).maxLines, bioLines);
+      expect(
+        renderedParagraph(tester, bio).didExceedMaxLines,
+        bioLines != null,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('the name is a heading that names the route', (tester) async {
     await tester.pumpApp(

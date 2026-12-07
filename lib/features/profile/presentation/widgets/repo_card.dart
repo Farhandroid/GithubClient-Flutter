@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:github_client_flutter/app/theme/app_colors.dart';
 import 'package:github_client_flutter/app/theme/app_sizes.dart';
 import 'package:github_client_flutter/app/theme/app_spacing.dart';
+import 'package:github_client_flutter/app/theme/app_text_lines.dart';
 import 'package:github_client_flutter/app/theme/app_text_styles.dart';
 import 'package:github_client_flutter/core/clock.dart';
 import 'package:github_client_flutter/core/extensions/build_context_l10n.dart';
@@ -31,6 +32,7 @@ final class RepoCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final textScaler = MediaQuery.textScalerOf(context);
     final scheme = theme.colorScheme;
     final l10n = context.l10n;
     final description = repository.description;
@@ -68,7 +70,7 @@ final class RepoCard extends ConsumerWidget {
                             children: [
                               Text(
                                 repository.name,
-                                maxLines: 1,
+                                maxLines: AppTextLines.name(textScaler),
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   color: scheme.onSurface,
@@ -79,8 +81,10 @@ final class RepoCard extends ConsumerWidget {
                                 const SizedBox(height: AppSpacing.xs),
                                 Text(
                                   description,
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: AppTextLines.longText(textScaler),
+                                  overflow: AppTextLines.longTextOverflow(
+                                    textScaler,
+                                  ),
                                   style: theme.textTheme.bodyMedium?.copyWith(
                                     color: scheme.onSurfaceVariant,
                                   ),
